@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Loader2, RotateCcw } from "lucide-react";
+import SettingHistoryDialog from "@/components/settings/SettingHistoryDialog";
 import { useToast } from "@/components/ui/use-toast";
 import { formatISTDateTime } from "@/lib/dateTime";
 import { PUBLIC_SETTINGS_QUERY_KEY } from "@/lib/usePublicSettings";
@@ -54,6 +55,7 @@ export default function PlatformSettingsPanel({ readOnly = false }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState({});
+  const [historyFor, setHistoryFor] = useState(null); // the setting whose history is open
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [previewing, setPreviewing] = useState(false);
 
@@ -192,6 +194,8 @@ export default function PlatformSettingsPanel({ readOnly = false }) {
                     {s.updated_at && (
                       <p className="text-xs text-slate-400">
                         Last changed {formatISTDateTime(s.updated_at)}{s.updated_by ? ` by ${s.updated_by}` : ""}
+                        {" · "}
+                        <button type="button" onClick={() => setHistoryFor(s)} className="font-medium text-sky-700 underline underline-offset-2">History</button>
                       </p>
                     )}
                     {error && <p className="mt-1 text-xs text-red-600" role="alert">{error}</p>}
@@ -257,6 +261,7 @@ export default function PlatformSettingsPanel({ readOnly = false }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <SettingHistoryDialog setting={historyFor} onOpenChange={(v) => { if (!v) setHistoryFor(null); }} />
     </div>
   );
 }

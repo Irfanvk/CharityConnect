@@ -5,7 +5,7 @@ import { APP_BRAND, APP_IMAGES } from '@/config/appPaths';
 import { useOrgBrand } from '@/lib/branding';
 import {
   Heart, Users, BarChart3, Shield, ArrowRight, ChevronDown,
-  Wallet, Bell, Globe, Sparkles, CheckCircle2, Menu, X,
+  Wallet, Bell, Globe, CheckCircle2, Menu, X,
   MapPin, Building2, BookOpen, HandHeart, GraduationCap, Stethoscope, Home, Gift
 } from 'lucide-react';
 

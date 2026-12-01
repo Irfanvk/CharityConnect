@@ -583,6 +583,28 @@ const charityClient = {
       return data;
     },
 
+    // Fingerprint / face sign-in (passkeys).
+    passkeys: {
+      list: async () => apiFetch(API_PATHS.auth.passkeys, { method: 'GET' }),
+      registerOptions: async () => apiFetch(API_PATHS.auth.passkeyRegisterOptions, { method: 'POST' }),
+      register: async (credential, challenge_token) => apiFetch(API_PATHS.auth.passkeyRegister, {
+        method: 'POST', body: JSON.stringify({ credential, challenge_token }),
+      }),
+      remove: async (id) => apiFetch(API_PATHS.auth.passkeyById(id), { method: 'DELETE' }),
+      loginOptions: async () => apiFetch(API_PATHS.auth.passkeyLoginOptions, { method: 'POST' }),
+      login: async (credential, challenge_token) => {
+        const data = await apiFetch(API_PATHS.auth.passkeyLogin, {
+          method: 'POST', body: JSON.stringify({ credential, challenge_token }),
+        });
+        const token = extractAuthToken(data);
+        if (token) {
+          tokenManager.set(token);
+          localStorage.setItem(AUTH_TOKEN_KEY, token);
+        }
+        return data;
+      },
+    },
+
     register: async (registrationData) => {
       // The response still carries a token, but registration deliberately does
       // not sign the user in: they are redirected to the login page instead.
@@ -805,6 +827,9 @@ const charityClient = {
         limit: Number(data?.limit || query?.limit || items.length || 0),
       };
     },
+
+    communityPassbook: async (year) => apiFetch(API_PATHS.challans.communityPassbook, { method: 'GET' }, year ? { year } : {}),
+    communityPaidThisMonth: async () => apiFetch(API_PATHS.challans.communityPaidThisMonth, { method: 'GET' }),
 
     communityStats: async () => {
       const data = await apiFetch(API_PATHS.challans.communityStats, { method: 'GET' });
@@ -1074,6 +1099,18 @@ const charityClient = {
   admin: {
     /** Who is who: active superadmins, admins and executives with their codes (staff only). */
     staffDirectory: async () => apiFetch(API_PATHS.admin.staffDirectory, { method: 'GET' }),
+    /** Every payment waiting to be checked, oldest first; blocked_reason when this admin may not approve it. */
+    reviewQueue: async () => apiFetch(API_PATHS.admin.reviewQueue, { method: 'GET' }),
+    /** One box: name, member ID, phone, payment number, bank reference. */
+    search: async (q) => apiFetch(API_PATHS.admin.search, { method: 'GET' }, { q }),
+    remindDuesPreview: async (minMonths = 2) => apiFetch(API_PATHS.admin.remindDues, { method: 'GET' }, { min_months: minMonths }),
+    remindDues: async (minMonths = 2) => apiFetch(API_PATHS.admin.remindDues, { method: 'POST', body: JSON.stringify({ min_months: minMonths }) }),
+    monthlySummary: async (month) => apiFetch(API_PATHS.admin.monthlySummary, { method: 'GET' }, month ? { month } : {}),
+    health: async () => apiFetch(API_PATHS.admin.health, { method: 'GET' }),
+    backupStatus: async () => apiFetch(API_PATHS.admin.backupStatus, { method: 'GET' }),
+    dataHealth: async () => apiFetch(API_PATHS.admin.dataHealth, { method: 'GET' }),
+    notUsingApp: async () => apiFetch(API_PATHS.admin.notUsingApp, { method: 'GET' }),
+    settingsHistory: async (key) => apiFetch(API_PATHS.admin.settingsHistory, { method: 'GET' }, key ? { key } : {}),
     wipeData: async (payload) => {
       return apiFetch(API_PATHS.admin.wipeData, {
         method: 'POST',

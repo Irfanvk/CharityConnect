@@ -59,6 +59,10 @@ import Relief from './pages/Relief';
 import Banners from './pages/Banners';
 import Unfinished from './pages/Unfinished';
 import AdminArea from './pages/AdminArea';
+import ShareReceive from './pages/ShareReceive';
+import Review from './pages/Review';
+import MemberOutreach from './pages/MemberOutreach';
+import SystemHealth from './pages/SystemHealth';
 import MyStatement from './pages/MyStatement';
 import Documentation from './pages/Documentation';
 import Import from './pages/Import';
@@ -92,6 +96,10 @@ export const PAGES = {
     "Banners": Banners,
     "Unfinished": Unfinished,
     "AdminArea": AdminArea,
+    "ShareReceive": ShareReceive,
+    "Review": Review,
+    "MemberOutreach": MemberOutreach,
+    "SystemHealth": SystemHealth,
     "MyStatement": MyStatement,
     "Documentation": Documentation,
     "Import": Import,

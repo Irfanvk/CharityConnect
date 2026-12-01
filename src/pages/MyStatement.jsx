@@ -6,6 +6,7 @@ import { charityClient } from "@/api/charityClient";
 import { Button } from "@/components/ui/button";
 import ReceiptDialog from "@/components/challans/ReceiptDialog";
 import ExcuseRequestDialog from "@/components/members/ExcuseRequestDialog";
+import StatementShare from "@/components/members/StatementShare";
 import { receiptDate } from "@/components/challans/ReceiptCard";
 import { monthName, useT } from "@/lib/appLanguage";
 
@@ -103,6 +104,8 @@ export default function MyStatement() {
               <p className="text-xs">{pledge ? t("of your pledge") : `${months_(owed.length)} · ${t("up to now")}`}</p>
             </div>
           </div>
+
+          <StatementShare data={data} totals={{ paid: sum(paid), waiting: sum(waiting), owed: owedAmount }} />
 
           {!monthlyMember && (
             <p className="rounded-2xl border border-slate-200 bg-white p-3 text-sm text-slate-700">

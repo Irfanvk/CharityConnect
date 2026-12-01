@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React, { useEffect, useMemo, useState } from "react";
+import { useT } from "@/lib/appLanguage";
 import { charityClient } from "@/api/charityClient";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ const TYPE_CONFIG = {
 
 // Work for admins: what it is, where it opens.
 const TASKS = {
-  admin_payment_reviews: { one: "payment to check", many: "payments to check", icon: Wallet, link: "/Challans?status=pending", tone: "bg-purple-100 text-purple-700" },
+  admin_payment_reviews: { one: "payment to check", many: "payments to check", icon: Wallet, link: "/Review", tone: "bg-purple-100 text-purple-700" },
   admin_requests: { one: "request to answer", many: "requests to answer", icon: UserPlus, link: "/AdminRequests", tone: "bg-sky-100 text-sky-700" },
   admin_fund_approvals: { one: "fund use to approve", many: "fund uses to approve", icon: ClipboardList, link: "/FundUtilization", tone: "bg-amber-100 text-amber-800" },
 };
@@ -123,6 +124,7 @@ function TabButton({ active, onClick, children, count }) {
 }
 
 export default function Notifications() {
+  const { t } = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -224,7 +226,7 @@ export default function Notifications() {
   const handleMarkAllAsRead = async () => {
     await markAllRead();
     emitNotificationsChanged("read");
-    toast({ title: "All marked as read" });
+    toast({ title: t("All marked as read") });
   };
 
   const turnOn = async () => {
@@ -233,10 +235,10 @@ export default function Notifications() {
       const result = await enableNotificationsFromTap();
       window.dispatchEvent(new Event("charityhub:push-permission-changed"));
       setEnv(getPushEnvironment());
-      if (result.status === "subscribed") toast({ title: "Notifications are on for this phone" });
-      else if (result.status === "denied") toast({ title: "Notifications are blocked", description: "Open Settings below to see how to allow them.", variant: "destructive" });
+      if (result.status === "subscribed") toast({ title: t("Notifications are on for this phone") });
+      else if (result.status === "denied") toast({ title: t("Notifications are blocked"), description: t("Open Settings below to see how to allow them."), variant: "destructive" });
     } catch (error) {
-      toast({ title: "Could not turn them on", description: error?.message, variant: "destructive" });
+      toast({ title: t("Could not turn them on"), description: error?.message, variant: "destructive" });
     } finally {
       setTurningOn(false);
     }
@@ -251,7 +253,7 @@ export default function Notifications() {
 
   const handleSend = async () => {
     if (blanksLeft) {
-      toast({ title: "Fill in the [ ] parts first", description: "Replace the words in [brackets] with the real details.", variant: "destructive" });
+      toast({ title: t("Fill in the [ ] parts first"), description: t("Replace the words in [brackets] with the real details."), variant: "destructive" });
       return;
     }
     setSending(true);
@@ -261,9 +263,9 @@ export default function Notifications() {
       await refreshNotifications();
       setFormOpen(false);
       setFormData(EMPTY_FORM);
-      toast({ title: "Sent", description: formData.target_type === "admins" ? "Sent to the admins." : "Sent to everyone." });
+      toast({ title: t("Sent"), description: formData.target_type === "admins" ? "Sent to the admins." : "Sent to everyone." });
     } catch (err) {
-      toast({ title: "Could not send", description: err?.message || "Please try again.", variant: "destructive" });
+      toast({ title: t("Could not send"), description: err?.message || "Please try again.", variant: "destructive" });
     } finally {
       setSending(false);
     }
@@ -281,9 +283,9 @@ export default function Notifications() {
       ]);
       await refreshNotifications();
       emitNotificationsChanged("deleted");
-      toast({ title: "Deleted for everyone" });
+      toast({ title: t("Deleted for everyone") });
     } catch (err) {
-      toast({ title: "Could not delete", description: err?.message || "Please try again.", variant: "destructive" });
+      toast({ title: t("Could not delete"), description: err?.message || "Please try again.", variant: "destructive" });
     } finally {
       setIsDeletingBatch(false);
     }
@@ -298,7 +300,7 @@ export default function Notifications() {
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Notifications</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t("Notifications")}</h1>
           <p className="text-sm text-slate-500">{unreadCount > 0 ? `${unreadCount} new` : "You're all caught up"}</p>
         </div>
         {isAdmin && (
@@ -325,16 +327,16 @@ export default function Notifications() {
               {turningOn ? <Loader2 className="h-4 w-4 animate-spin" /> : "Turn on"}
             </Button>
           ) : (
-            <Button variant="outline" onClick={() => setTab("settings")} className="h-11 shrink-0 bg-white">How?</Button>
+            <Button variant="outline" onClick={() => setTab("settings")} className="h-11 shrink-0 bg-white">{t("How?")}</Button>
           )}
         </div>
       )}
 
       {/* Tabs */}
       <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-        <TabButton active={tab === "inbox"} onClick={() => setTab("inbox")} count={unreadCount}><Bell className="h-4 w-4" />Inbox</TabButton>
-        {isAdmin && <TabButton active={tab === "sent"} onClick={() => setTab("sent")}><Megaphone className="h-4 w-4" />Sent</TabButton>}
-        <TabButton active={tab === "settings"} onClick={() => setTab("settings")}><SettingsIcon className="h-4 w-4" />Settings</TabButton>
+        <TabButton active={tab === "inbox"} onClick={() => setTab("inbox")} count={unreadCount}><Bell className="h-4 w-4" />{t("Inbox")}</TabButton>
+        {isAdmin && <TabButton active={tab === "sent"} onClick={() => setTab("sent")}><Megaphone className="h-4 w-4" />{t("Sent")}</TabButton>}
+        <TabButton active={tab === "settings"} onClick={() => setTab("settings")}><SettingsIcon className="h-4 w-4" />{t("Settings")}</TabButton>
       </div>
 
       {/* ── Inbox ── */}
@@ -342,7 +344,7 @@ export default function Notifications() {
         <div className="space-y-5">
           {tasks.length > 0 && (
             <section className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Needs you</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t("Needs you")}</p>
               {tasks.map((task) => {
                 const Icon = task.icon;
                 const n = task.items.length;
@@ -354,7 +356,7 @@ export default function Notifications() {
                       <span className="block text-base font-bold text-slate-900 dark:text-white">{n} {n === 1 ? task.one : task.many}</span>
                       <span className="block truncate text-sm text-slate-500">{task.items[0]?.message}</span>
                     </span>
-                    <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-emerald-700">Open<ChevronRight className="h-4 w-4" /></span>
+                    <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-emerald-700">{t("Open")}<ChevronRight className="h-4 w-4" /></span>
                   </button>
                 );
               })}
@@ -378,7 +380,7 @@ export default function Notifications() {
           </div>
 
           {isLoading ? (
-            <div className="flex items-center gap-2 py-8 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+            <div className="flex items-center gap-2 py-8 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> {t("Loading…")}</div>
           ) : dayOrder.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-700">
               <BellOff className="mx-auto mb-2 h-8 w-8 text-slate-300" />
@@ -405,7 +407,7 @@ export default function Notifications() {
                           <span className={`mt-0.5 block whitespace-pre-line text-sm text-slate-600 dark:text-slate-300 ${expandedId === n.id ? "" : "line-clamp-2"}`}>{n.message}</span>
                           <span className="mt-1 flex items-center gap-2 text-xs text-slate-400">
                             {format(new Date(n.created_date), "d MMM, h:mm a")}
-                            {link && <span className="inline-flex items-center font-medium text-emerald-700">Open<ChevronRight className="h-3 w-3" /></span>}
+                            {link && <span className="inline-flex items-center font-medium text-emerald-700">{t("Open")}<ChevronRight className="h-3 w-3" /></span>}
                           </span>
                         </span>
                       </button>
@@ -425,14 +427,14 @@ export default function Notifications() {
       {/* ── Sent (admins) ── */}
       {tab === "sent" && isAdmin && (
         <section className="space-y-3">
-          <p className="text-sm text-slate-500">Messages sent in the last 30 days. Send one again, or delete it for everyone.</p>
+          <p className="text-sm text-slate-500">{t("Messages sent in the last 30 days. Send one again, or delete it for everyone.")}</p>
           {isLoadingSentBatches ? (
-            <div className="flex items-center gap-2 py-8 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+            <div className="flex items-center gap-2 py-8 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" /> {t("Loading…")}</div>
           ) : sentBatches.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-700">
               <Megaphone className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-              <p className="text-sm text-slate-500">Nothing sent yet.</p>
-              <Button onClick={() => openComposer()} className="mt-3 gap-2 bg-emerald-600 hover:bg-emerald-700"><Send className="h-4 w-4" />Send a message</Button>
+              <p className="text-sm text-slate-500">{t("Nothing sent yet.")}</p>
+              <Button onClick={() => openComposer()} className="mt-3 gap-2 bg-emerald-600 hover:bg-emerald-700"><Send className="h-4 w-4" />{t("Send a message")}</Button>
             </div>
           ) : (
             sentBatches.map((batch) => (
@@ -469,13 +471,13 @@ export default function Notifications() {
       <AlertDialog open={Boolean(batchTarget)} onOpenChange={(o) => { if (!o) setBatchTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete for everyone?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Delete for everyone?")}</AlertDialogTitle>
             <AlertDialogDescription>
               <strong>{batchTarget?.title}</strong> will be removed from everyone's inbox. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeletingBatch}>Keep it</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeletingBatch}>{t("Keep it")}</AlertDialogCancel>
             <AlertDialogAction className="bg-rose-600 hover:bg-rose-700" disabled={isDeletingBatch}
               onClick={async () => { const t = batchTarget; setBatchTarget(null); await handleDeleteBatch(t); }}>
               {isDeletingBatch ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete"}
@@ -488,8 +490,8 @@ export default function Notifications() {
       <Dialog open={formOpen} onOpenChange={(v) => !sending && setFormOpen(v)}>
         <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Send className="h-5 w-5 text-emerald-600" />Send a message</DialogTitle>
-            <DialogDescription>Tap a ready-made message, change it if needed, and send.</DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><Send className="h-5 w-5 text-emerald-600" />{t("Send a message")}</DialogTitle>
+            <DialogDescription>{t("Tap a ready-made message, change it if needed, and send.")}</DialogDescription>
           </DialogHeader>
 
           <div className="grid grid-cols-3 gap-2">
@@ -507,19 +509,19 @@ export default function Notifications() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="msg-title">Title</Label>
+            <Label htmlFor="msg-title">{t("Title")}</Label>
             <Input id="msg-title" value={formData.title} maxLength={120} onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              placeholder="e.g. Meeting on Friday" className="h-11 text-base" />
+              placeholder={t("e.g. Meeting on Friday")} className="h-11 text-base" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="msg-body">Message</Label>
+            <Label htmlFor="msg-body">{t("Message")}</Label>
             <Textarea id="msg-body" rows={4} value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-              placeholder="Write a short, clear message" className="text-base" />
-            {blanksLeft && <p className="text-xs font-medium text-amber-700">Replace the words in [brackets] with the real details.</p>}
+              placeholder={t("Write a short, clear message")} className="text-base" />
+            {blanksLeft && <p className="text-xs font-medium text-amber-700">{t("Replace the words in [brackets] with the real details.")}</p>}
           </div>
 
           <div className="space-y-1.5">
-            <Label>Who gets it?</Label>
+            <Label>{t("Who gets it?")}</Label>
             <div className="grid grid-cols-2 gap-2">
               {[["all", "Everyone", Users], ["admins", "Admins only", Lock]].map(([v, l, Icon]) => (
                 <button key={v} type="button" onClick={() => setFormData({ ...formData, target_type: v })}
@@ -531,7 +533,7 @@ export default function Notifications() {
           </div>
 
           {isLoadingDeliveryPreview ? (
-            <p className="flex items-center gap-2 text-xs text-slate-400"><Loader2 className="h-3.5 w-3.5 animate-spin" />Checking who will get it…</p>
+            <p className="flex items-center gap-2 text-xs text-slate-400"><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("Checking who will get it…")}</p>
           ) : deliveryPreview && (
             <div className="space-y-1 rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <p className="flex items-center gap-1.5 font-medium text-slate-800 dark:text-slate-100">
@@ -540,7 +542,7 @@ export default function Notifications() {
               {deliveryPreview.in_app_only_count > 0 && (
                 <p className="flex items-center gap-1.5"><Smartphone className="h-3.5 w-3.5 text-amber-600" />{deliveryPreview.in_app_only_count} see it next time they open the app</p>
               )}
-              {!deliveryPreview.web_push_configured && <p className="text-amber-700">Phone alerts are not set up on the server; everyone sees it in the app.</p>}
+              {!deliveryPreview.web_push_configured && <p className="text-amber-700">{t("Phone alerts are not set up on the server; everyone sees it in the app.")}</p>}
             </div>
           )}
 

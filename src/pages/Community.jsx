@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useT } from "@/lib/appLanguage";
 import { useQuery } from "@tanstack/react-query";
 import { charityClient } from "@/api/charityClient";
 import { useAuth } from "@/lib/AuthContext";
@@ -6,40 +7,33 @@ import { isStaffRole } from "@/lib/roles";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Users, Search, Wallet, Receipt } from "lucide-react";
-import FundUseList, { approvedFundRecords } from "@/components/funds/FundUseList";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
+import { Users, Search, Wallet, Receipt, HandCoins } from "lucide-react";
+import { approvedFundRecords } from "@/components/funds/FundUseList";
+import FundStories from "@/components/community/FundStories";
+import CategoryBars from "@/components/community/CategoryBars";
+import GroupPassbook from "@/components/community/GroupPassbook";
+import CampaignProgress from "@/components/community/CampaignProgress";
+import PaidThisMonth from "@/components/community/PaidThisMonth";
 
-const PIE_COLORS = ["#10b981", "#0ea5e9", "#f59e0b", "#ef4444", "#8b5cf6", "#14b8a6"];
+const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
 export default function Community() {
+  const { t } = useT();
   const { user } = useAuth();
   // Staff see member IDs and active/inactive; members get names only (the server sends no more).
   const isAdmin = isStaffRole(user);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { data: members = [] } = useQuery({
+  const directory = useQuery({
     queryKey: ["community", "members", "directory", isAdmin],
-    queryFn: async () => {
-      try {
-        if (isAdmin) {
-          return await charityClient.members.list({ skip: 0, limit: 300 });
-        }
-        return await charityClient.members.community({ limit: 300 });
-      } catch {
-        return [];
-      }
-    },
+    queryFn: () => (isAdmin
+      ? charityClient.members.list({ skip: 0, limit: 300 })
+      : charityClient.members.community({ limit: 300 })),
     enabled: !!user,
     staleTime: 5 * 60 * 1000,
+    retry: 1,
   });
+  const members = useMemo(() => (Array.isArray(directory.data) ? directory.data : []), [directory.data]);
 
   const { data: membersSummary = null } = useQuery({
     queryKey: ["community", "members", "summary"],
@@ -101,7 +95,7 @@ export default function Community() {
   const totalUtilized = Number(fundSummary?.total_utilized || 0);
   const availableBalance = Number(fundSummary?.available_balance || 0);
 
-  const utilizationPieData = useMemo(() => {
+  const spendingByCategory = useMemo(() => {
     const grouped = approvedFundRecords(fundRecords).reduce((acc, record) => {
       const category = String(record?.category || "Other");
       acc[category] = (acc[category] || 0) + Number(record?.amount || 0);
@@ -124,56 +118,84 @@ export default function Community() {
     });
   }, [members, searchTerm, isAdmin]);
 
+  const timeline = [
+    { label: t("Today"), value: collectionStats?.today },
+    { label: t("This Week"), value: collectionStats?.this_week },
+    { label: t("This Month"), value: collectionStats?.this_month },
+    { label: t("This Year"), value: collectionStats?.this_year },
+  ];
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Community</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t("Community")}</h1>
         <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-          This is a private invited-members group.{" "}
-          {totalMembers > 0 ? `${totalMembers} members` : "Members"}, collections, and fund usage — all in one place.
+          {totalMembers > 0
+            ? t("This is a private invited-members group. {n} members, collections and fund use, all in one place.", { n: totalMembers })
+            : t("This is a private invited-members group. Members, collections and fund use, all in one place.")}
         </p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          [t("Total Members"), totalMembers, "text-slate-800 dark:text-slate-100"],
+          [t("Active Members"), activeMembers, "text-emerald-600"],
+          [t("Total Collection"), inr(allTimeCollection), "text-blue-600"],
+          [t("Available Balance"), inr(availableBalance), "text-violet-600"],
+        ].map(([label, value, color]) => (
+          <Card key={label} className="border-0 shadow-sm">
+            <CardContent className="p-4">
+              <p className="text-xs text-slate-500">{label}</p>
+              <p className={`text-2xl font-bold ${color}`}>{value}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <PaidThisMonth />
+
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <HandCoins className="w-4 h-4 text-rose-500" />
+            {t("Where your money went")}
+          </CardTitle>
+          <p className="text-sm text-slate-500">{t("Every use of the group's money, checked and approved by the committee.")}</p>
+        </CardHeader>
+        <CardContent>
+          <FundStories records={fundRecords} />
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <GroupPassbook />
         <Card className="border-0 shadow-sm">
-          <CardContent className="p-4">
-            <p className="text-xs text-slate-500">Total Members</p>
-            <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">{totalMembers}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-4">
-            <p className="text-xs text-slate-500">Active Members</p>
-            <p className="text-2xl font-bold text-emerald-600">{activeMembers}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-4">
-            <p className="text-xs text-slate-500">Total Collection</p>
-            <p className="text-2xl font-bold text-blue-600">
-              {"\u20B9"}{allTimeCollection.toLocaleString()}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-4">
-            <p className="text-xs text-slate-500">Available Balance</p>
-            <p className="text-2xl font-bold text-violet-600">
-              {"\u20B9"}{availableBalance.toLocaleString()}
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Wallet className="w-4 h-4 text-rose-500" />
+              {t("Where Funds Were Spent")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CategoryBars items={spendingByCategory} />
+            <p className="mt-4 text-xs text-slate-400">
+              {t("Total spent: {amount} (approved only)", { amount: inr(totalUtilized) })}
             </p>
           </CardContent>
         </Card>
       </div>
+
+      <CampaignProgress />
 
       <Card className="border-0 shadow-sm">
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle className="text-base flex items-center gap-2">
               <Users className="w-4 h-4 text-indigo-500" />
-              Member Directory
+              {t("Member Directory")}
               {members.length > 0 && (
                 <span className="text-xs font-normal text-slate-400 ml-1">
-                  ({members.length} members)
+                  {t("({n} members)", { n: members.length })}
                 </span>
               )}
             </CardTitle>
@@ -182,18 +204,27 @@ export default function Community() {
               <Input
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={isAdmin ? "Search by name or member ID…" : "Search by name…"}
+                placeholder={isAdmin ? t("Search by name or member ID…") : t("Search by name…")}
                 className="pl-9"
               />
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          {members.length === 0 ? (
-            <div className="py-8 text-center text-slate-400 text-sm">Loading member list…</div>
+          {directory.isLoading ? (
+            <div className="py-8 text-center text-slate-400 text-sm">{t("Loading member list…")}</div>
+          ) : directory.isError ? (
+            <div className="py-8 text-center text-sm text-slate-500">
+              {t("Could not load the member list.")}{" "}
+              <button type="button" onClick={() => directory.refetch()} className="font-medium text-emerald-700 underline">
+                {t("Try again")}
+              </button>
+            </div>
+          ) : members.length === 0 ? (
+            <div className="py-8 text-center text-slate-400 text-sm">{t("No members to show yet.")}</div>
           ) : filteredMembers.length === 0 ? (
             <div className="py-6 text-center text-slate-400 text-sm">
-              No members match &ldquo;{searchTerm}&rdquo;
+              {t("No members match “{q}”", { q: searchTerm })}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[520px] overflow-y-auto pr-1">
@@ -204,7 +235,7 @@ export default function Community() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">
-                      {member.full_name || "Member"}
+                      {member.full_name || t("Member")}
                     </p>
                     {isAdmin && (
                       <p className="text-xs text-slate-400">
@@ -230,87 +261,28 @@ export default function Community() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <Card className="border-0 shadow-sm">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Wallet className="w-4 h-4 text-rose-500" />
-              Where Funds Were Spent
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {utilizationPieData.length === 0 ? (
-              <p className="text-sm text-slate-500 py-4">No spending records yet.</p>
-            ) : (
-              <div className="h-[280px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={utilizationPieData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="48%"
-                      outerRadius={88}
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                    >
-                      {utilizationPieData.map((entry, index) => (
-                        <Cell
-                          key={`${entry.name}-${index}`}
-                          fill={PIE_COLORS[index % PIE_COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value) => `\u20B9${Number(value || 0).toLocaleString()}`}
-                    />
-                    <Legend verticalAlign="bottom" height={36} />
-                  </PieChart>
-                </ResponsiveContainer>
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Receipt className="w-4 h-4 text-amber-500" />
+            {t("Collection Timeline")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            {timeline.map(({ label, value }) => (
+              <div key={label} className="rounded-xl bg-slate-50 dark:bg-slate-800 p-3">
+                <p className="text-xs text-slate-500">{label}</p>
+                <p className="text-lg font-bold">{inr(value)}</p>
               </div>
-            )}
-            <p className="mt-2 text-xs text-slate-400">
-              Total utilized: {"\u20B9"}{totalUtilized.toLocaleString()} (approved only)
-            </p>
-            <div className="mt-4">
-              <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">Recent fund use</h4>
-              <FundUseList records={fundRecords} limit={8} />
+            ))}
+            <div className="col-span-2 sm:col-span-1 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
+              <p className="text-xs text-slate-500">{t("All Time")}</p>
+              <p className="text-lg font-bold text-emerald-600">{inr(collectionStats?.all_time)}</p>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-0 shadow-sm">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-amber-500" />
-              Collection Timeline
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: "Today", value: collectionStats?.today },
-                { label: "This Week", value: collectionStats?.this_week },
-                { label: "This Month", value: collectionStats?.this_month },
-                { label: "This Year", value: collectionStats?.this_year },
-              ].map(({ label, value }) => (
-                <div key={label} className="rounded-xl bg-slate-50 dark:bg-slate-800 p-3">
-                  <p className="text-xs text-slate-500">{label}</p>
-                  <p className="text-lg font-bold">
-                    {"\u20B9"}{Number(value || 0).toLocaleString()}
-                  </p>
-                </div>
-              ))}
-              <div className="col-span-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
-                <p className="text-xs text-slate-500">All Time</p>
-                <p className="text-xl font-bold text-emerald-600">
-                  {"\u20B9"}{Number(collectionStats?.all_time || 0).toLocaleString()}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

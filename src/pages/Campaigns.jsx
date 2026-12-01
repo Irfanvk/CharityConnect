@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useT } from "@/lib/appLanguage";
 import { doneByText } from "@/components/common/DoneBy";
 import { charityClient } from "@/api/charityClient";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -35,6 +36,7 @@ import CampaignForm from "@/components/campaigns/CampaignForm";
 import CampaignAnalytics from "@/components/campaigns/CampaignAnalytics";
 import CampaignDonationForm from "@/components/campaigns/CampaignDonationForm";
 import RecurringDonationForm from "@/components/campaigns/RecurringDonationForm";
+import MemberPayFlow from "@/components/challans/MemberPayFlow";
 import {
   formatCampaignTargetText,
   getCampaignProgress,
@@ -56,6 +58,7 @@ const statusConfig = {
 };
 
 export default function Campaigns() {
+  const { t } = useT();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState("all");
@@ -67,11 +70,19 @@ export default function Campaigns() {
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [donationFormOpen, setDonationFormOpen] = useState(false);
   const [selectedDonationCampaign, setSelectedDonationCampaign] = useState(null);
+  const [payCampaign, setPayCampaign] = useState(null); // members: donate with the pay flow (UPI / bank / abroad)
   const [expandedCampaignId, setExpandedCampaignId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null); // { id, title }
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  // The member record: donations go through the same pay flow as monthly fees.
+  const { data: myMember, isFetched: myMemberFetched } = useQuery({
+    queryKey: ["members", "me"],
+    queryFn: () => charityClient.members.me(),
+    enabled: !!user,
+    retry: false,
+  });
 
   useEffect(() => {
     charityClient.auth.me().then(setUser).catch(() => {});
@@ -271,7 +282,7 @@ export default function Campaigns() {
     onError: (err, variables, context) => {
       queryClient.setQueryData(['campaigns'], context.previousCampaigns);
       toast({
-        title: "Failed to create campaign",
+        title: t("Failed to create campaign"),
         description: err?.message || "An error occurred while creating the campaign.",
         variant: "destructive",
       });
@@ -290,7 +301,7 @@ export default function Campaigns() {
     },
     onError: (err) => {
       toast({
-        title: "Failed to update campaign",
+        title: t("Failed to update campaign"),
         description: err?.message || "An error occurred while updating the campaign.",
         variant: "destructive",
       });
@@ -319,7 +330,7 @@ export default function Campaigns() {
     onError: (error, variables, context) => {
       queryClient.setQueryData(['campaigns'], context.previousCampaigns);
       toast({
-        title: "Delete failed",
+        title: t("Delete failed"),
         description: error?.message || "Unable to delete campaign.",
         variant: "destructive",
       });
@@ -328,8 +339,8 @@ export default function Campaigns() {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       emitNotificationsChanged('updated');
       toast({
-        title: "Campaign deleted",
-        description: "Campaign was deleted successfully.",
+        title: t("Campaign deleted"),
+        description: t("Campaign was deleted successfully."),
       });
     },
   });
@@ -339,7 +350,7 @@ export default function Campaigns() {
     mutationFn: (data) => charityClient.entities.RecurringDonation.create(data),
     onError: (err) => {
       toast({
-        title: "Failed to set up recurring donation",
+        title: t("Failed to set up recurring donation"),
         description: err?.message || "An error occurred.",
         variant: "destructive",
       });
@@ -362,13 +373,13 @@ export default function Campaigns() {
       setDonationFormOpen(false);
       setSelectedDonationCampaign(null);
       toast({
-        title: "Donation submitted",
-        description: "Your campaign donation is pending admin approval.",
+        title: t("Donation submitted"),
+        description: t("Your campaign donation is pending admin approval."),
       });
     },
     onError: (err) => {
       toast({
-        title: "Failed to donate",
+        title: t("Failed to donate"),
         description: err?.message || "An error occurred while recording the donation.",
         variant: "destructive",
       });
@@ -398,6 +409,17 @@ export default function Campaigns() {
       (campaign) => String(campaign.id) === String(selectedCampaignId)
     ) || null;
   }, [selectedCampaignId, campaignsWithStats]);
+
+  // Community page "Donate" link: /Campaigns?donate=<id> opens the pay flow for that campaign once.
+  const donateId = searchParams.get('donate');
+  useEffect(() => {
+    if (!donateId || !campaigns.length || !myMemberFetched) return;
+    const target = campaigns.find((c) => String(c.id) === String(donateId));
+    setSearchParams({}, { replace: true });
+    if (!target) return;
+    if (myMember?.id) setPayCampaign(target);
+    else { setSelectedDonationCampaign(target); setDonationFormOpen(true); }
+  }, [donateId, campaigns, myMember, myMemberFetched, setSearchParams]);
 
   const closeCampaignDetails = () => {
     setSearchParams({});
@@ -439,10 +461,10 @@ export default function Campaigns() {
             <Button type="button" variant="outline" onClick={closeCampaignDetails}>
               <ArrowLeft className="w-4 h-4 mr-1" /> Back to Campaigns
             </Button>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Campaign Not Found</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t("Campaign Not Found")}</h1>
           </div>
           <Card className="border-0 shadow-sm">
-            <CardContent className="py-8 text-slate-500">The selected campaign does not exist or was removed.</CardContent>
+            <CardContent className="py-8 text-slate-500">{t("The selected campaign does not exist or was removed.")}</CardContent>
           </Card>
         </div>
       );
@@ -460,11 +482,11 @@ export default function Campaigns() {
             </Button>
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{detailCampaign.title}</h1>
-              <p className="text-slate-500 dark:text-slate-400">Campaign details and donor list</p>
+              <p className="text-slate-500 dark:text-slate-400">{t("Campaign details and donor list")}</p>
             </div>
           </div>
           <Button type="button" variant="outline" onClick={() => openCampaignInReports(detailCampaign)}>
-            View in Reports
+            {t("View in Reports")}
           </Button>
         </div>
 
@@ -488,15 +510,15 @@ export default function Campaigns() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="rounded-lg border p-3 bg-slate-50">
-                <p className="text-xs text-slate-500">Donors</p>
+                <p className="text-xs text-slate-500">{t("Donors")}</p>
                 <p className="text-lg font-semibold text-slate-900">{donationRows.length}</p>
               </div>
               <div className="rounded-lg border p-3 bg-slate-50">
-                <p className="text-xs text-slate-500">Collected</p>
+                <p className="text-xs text-slate-500">{t("Collected")}</p>
                 <p className="text-lg font-semibold text-emerald-700">₹{totalAmount.toLocaleString()}</p>
               </div>
               <div className="rounded-lg border p-3 bg-slate-50">
-                <p className="text-xs text-slate-500">Average Donation</p>
+                <p className="text-xs text-slate-500">{t("Average Donation")}</p>
                 <p className="text-lg font-semibold text-slate-900">
                   ₹{donationRows.length > 0 ? Math.round(totalAmount / donationRows.length).toLocaleString() : '0'}
                 </p>
@@ -508,19 +530,19 @@ export default function Campaigns() {
         <Card className="border-0 shadow-sm overflow-hidden">
           <CardContent className="p-0">
             {donationRows.length === 0 ? (
-              <div className="py-8 text-center text-slate-500">No approved donations found for this campaign.</div>
+              <div className="py-8 text-center text-slate-500">{t("No approved donations found for this campaign.")}</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 text-slate-600">
                     <tr>
-                      <th className="text-left px-4 py-3">Full Name</th>
-                      <th className="text-left px-4 py-3">Member ID</th>
-                      <th className="text-left px-4 py-3">Amount</th>
-                      <th className="text-left px-4 py-3">Method</th>
-                      <th className="text-left px-4 py-3">Month</th>
-                      <th className="text-left px-4 py-3">Date</th>
-                      <th className="text-left px-4 py-3">Notes</th>
+                      <th className="text-left px-4 py-3">{t("Full Name")}</th>
+                      <th className="text-left px-4 py-3">{t("Member ID")}</th>
+                      <th className="text-left px-4 py-3">{t("Amount")}</th>
+                      <th className="text-left px-4 py-3">{t("Method")}</th>
+                      <th className="text-left px-4 py-3">{t("Month")}</th>
+                      <th className="text-left px-4 py-3">{t("Date")}</th>
+                      <th className="text-left px-4 py-3">{t("Notes")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -557,19 +579,19 @@ export default function Campaigns() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Campaigns</h1>
-          <p className="text-slate-500 dark:text-slate-400">Donation campaigns for special causes</p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t("Campaigns")}</h1>
+          <p className="text-slate-500 dark:text-slate-400">{t("Donation campaigns for special causes")}</p>
         </div>
         <div className="flex flex-col md:flex-row items-start md:items-center gap-3 w-full">
           <Tabs value={viewMode} onValueChange={setViewMode} className="flex-1">
             <TabsList>
               <TabsTrigger value="campaigns">
                 <Heart className="w-4 h-4 mr-2" />
-                Campaigns
+                {t("Campaigns")}
               </TabsTrigger>
               <TabsTrigger value="analytics">
                 <BarChart3 className="w-4 h-4 mr-2" />
-                Analytics
+                {t("Analytics")}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -579,7 +601,7 @@ export default function Campaigns() {
               className="bg-emerald-600 hover:bg-emerald-700 select-none w-full md:w-auto"
             >
               <Plus className="w-4 h-4 mr-2" />
-              Create Campaign
+              {t("Create Campaign")}
             </Button>
           )}
         </div>
@@ -600,7 +622,7 @@ export default function Campaigns() {
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-slate-900">{activeCampaigns.length}</p>
-                    <p className="text-sm text-slate-500">Active Campaigns</p>
+                    <p className="text-sm text-slate-500">{t("Active Campaigns")}</p>
                   </div>
                 </div>
               </CardContent>
@@ -613,7 +635,7 @@ export default function Campaigns() {
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-slate-900">₹{totalCollected.toLocaleString()}</p>
-                    <p className="text-sm text-slate-500">Total Collected</p>
+                    <p className="text-sm text-slate-500">{t("Total Collected")}</p>
                   </div>
                 </div>
               </CardContent>
@@ -626,7 +648,7 @@ export default function Campaigns() {
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-slate-900">₹{totalTarget.toLocaleString()}</p>
-                    <p className="text-sm text-slate-500">Total Targeted</p>
+                    <p className="text-sm text-slate-500">{t("Total Targeted")}</p>
                   </div>
                 </div>
               </CardContent>
@@ -636,21 +658,21 @@ export default function Campaigns() {
           {/* Filters */}
           <Tabs value={statusFilter} onValueChange={setStatusFilter}>
             <TabsList>
-              <TabsTrigger value="all">All</TabsTrigger>
-              <TabsTrigger value="active">Active</TabsTrigger>
-              <TabsTrigger value="completed">Completed</TabsTrigger>
-              <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+              <TabsTrigger value="all">{t("All")}</TabsTrigger>
+              <TabsTrigger value="active">{t("Active")}</TabsTrigger>
+              <TabsTrigger value="completed">{t("Completed")}</TabsTrigger>
+              <TabsTrigger value="cancelled">{t("Cancelled")}</TabsTrigger>
             </TabsList>
           </Tabs>
 
           {/* Campaigns Grid */}
           {isLoading ? (
-            <div className="text-center py-12 text-slate-500">Loading campaigns...</div>
+            <div className="text-center py-12 text-slate-500">{t("Loading campaigns...")}</div>
           ) : filteredCampaigns.length === 0 ? (
             <Card className="border-0 shadow-sm">
               <CardContent className="text-center py-12">
                 <Heart className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                <p className="text-slate-500">No campaigns found</p>
+                <p className="text-slate-500">{t("No campaigns found")}</p>
               </CardContent>
             </Card>
           ) : (
@@ -684,14 +706,14 @@ export default function Campaigns() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => { setEditingCampaign(campaign); setFormOpen(true); }}>
                                 <Pencil className="w-4 h-4 mr-2" />
-                                Edit
+                                {t("Edit")}
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => setDeleteTarget({ id: campaign.id, title: campaign.title })}
                                 className="text-rose-600"
                               >
                                 <Trash2 className="w-4 h-4 mr-2" />
-                                Delete
+                                {t("Delete")}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -749,9 +771,9 @@ export default function Campaigns() {
                       {String(expandedCampaignId) === String(campaign.id) && (
                         <div className="mt-2 rounded-lg border bg-slate-50 p-3 space-y-2">
                           {challansLoading ? (
-                            <p className="text-xs text-slate-500">Loading donor list...</p>
+                            <p className="text-xs text-slate-500">{t("Loading donor list...")}</p>
                           ) : campaignDonations.length === 0 ? (
-                            <p className="text-xs text-slate-500">No approved donations for this campaign yet.</p>
+                            <p className="text-xs text-slate-500">{t("No approved donations for this campaign yet.")}</p>
                           ) : (
                             <>
                               {/* FIX #11: Use DONOR_INLINE_DISPLAY_LIMIT constant, consistent with threshold */}
@@ -772,7 +794,7 @@ export default function Campaigns() {
                                 className="px-0 text-xs"
                                 onClick={() => openCampaignInReports(campaign)}
                               >
-                                Open filtered report for this campaign
+                                {t("Open filtered report for this campaign")}
                               </Button>
 
                               {campaignDonations.length > DONOR_INLINE_DISPLAY_LIMIT && (
@@ -796,11 +818,11 @@ export default function Campaigns() {
                           {!isAdmin && (
                             <Button
                               size="sm"
-                              onClick={() => { setSelectedDonationCampaign(campaign); setDonationFormOpen(true); }}
+                              onClick={() => { if (myMember?.id) setPayCampaign(campaign); else { setSelectedDonationCampaign(campaign); setDonationFormOpen(true); } }}
                               className="w-full bg-emerald-600 hover:bg-emerald-700"
                             >
                               <Heart className="w-3 h-3 mr-1" />
-                              Donate Now
+                              {t("Donate Now")}
                             </Button>
                           )}
                           <Button
@@ -810,7 +832,7 @@ export default function Campaigns() {
                             className="w-full text-emerald-600 border-emerald-200 hover:bg-emerald-50"
                           >
                             <Heart className="w-3 h-3 mr-1" />
-                            Set Up Recurring Donation
+                            {t("Set Up Recurring Donation")}
                           </Button>
                         </div>
                       )}
@@ -827,13 +849,13 @@ export default function Campaigns() {
       <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader className="space-y-2">
-            <AlertDialogTitle>Delete Campaign</AlertDialogTitle>
+            <AlertDialogTitle>{t("Delete Campaign")}</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete <strong>{deleteTarget?.title}</strong>? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-rose-600 hover:bg-rose-700 focus:ring-rose-600"
               disabled={deleteMutation.isPending}
@@ -862,6 +884,15 @@ export default function Campaigns() {
         onOpenChange={setRecurringFormOpen}
         campaign={selectedCampaign}
         onSubmit={createRecurringMutation.mutateAsync}
+      />
+
+      <MemberPayFlow
+        open={Boolean(payCampaign)}
+        onOpenChange={(v) => { if (!v) setPayCampaign(null); }}
+        myMember={myMember}
+        user={user}
+        startCampaign={payCampaign}
+        onDone={() => { queryClient.invalidateQueries({ queryKey: ["challans"] }); queryClient.invalidateQueries({ queryKey: ["campaigns"] }); }}
       />
 
       <CampaignDonationForm

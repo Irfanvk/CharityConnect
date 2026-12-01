@@ -17,6 +17,7 @@ import { formatISTDate } from "@/lib/dateTime";
 import { emitNotificationsChanged } from "@/lib/notificationState";
 import NewPaymentWizard from "@/components/challans/NewPaymentWizard";
 import MovedBackSection from "@/components/challans/MovedBackSection";
+import MemberQuickCard from "@/components/members/MemberQuickCard";
 import { useSearchParams } from "react-router-dom";
 
 /*
@@ -46,6 +47,7 @@ export default function Unfinished() {
   const [reason, setReason] = useState("");
   const [recordFor, setRecordFor] = useState(null); // full member record for the form
   const [loadingMember, setLoadingMember] = useState(null);
+  const [cardFor, setCardFor] = useState(null);
   const [params] = useSearchParams();
   const movedBackView = params.get("view") === "moved-back";
 
@@ -145,7 +147,9 @@ export default function Unfinished() {
                   <p className="text-base font-bold text-slate-900 dark:text-white">{item.what}</p>
                   {item.challan_no && <p className="font-mono text-xs text-slate-500">{item.challan_no}</p>}
                   <p className="text-sm text-slate-600 dark:text-slate-300">
-                    <span className="font-semibold">{item.member_code}</span> · {item.member_name || "Member"}
+                    <button type="button" onClick={() => setCardFor(item.member_id)} className="font-semibold text-sky-700 hover:underline">
+                      {item.member_code} · {item.member_name || "Member"}
+                    </button>
                     {item.phone && (
                       <a href={`tel:${item.phone}`} className="ml-2 inline-flex items-center gap-1 text-emerald-700 hover:underline"><Phone className="h-3.5 w-3.5" />{item.phone}</a>
                     )}
@@ -209,6 +213,8 @@ export default function Unfinished() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <MemberQuickCard memberId={cardFor} onOpenChange={(v) => { if (!v) setCardFor(null); }} />
 
       {recordFor && (
         <NewPaymentWizard

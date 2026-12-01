@@ -82,6 +82,7 @@ import PullToRefresh from "@/components/mobile/PullToRefresh";
 import { isNotPaidYet } from "@/lib/challanStatus";
 import UserProfilePopover from "@/components/UserProfilePopover";
 import { useToast } from "@/components/ui/use-toast";
+import { runWithUndo } from "@/lib/undoable";
 import { saveBulkGroup, loadBulkGroups, updateBulkGroupStatus } from "@/lib/bulkGroupStore";
 
 // "Sep 2026" or "Sep 2026 – Nov 2026" for a list of yyyy-MM months.
@@ -374,31 +375,22 @@ export default function Challans() {
     ],
     queryFn: async () => {
       const baseQuery = buildQueryParams();
-      const allItems = [];
-      let skip = 0;
-      let total = Infinity;
-
-      while (allItems.length < total) {
-        const page = await charityClient.challans.listPaginated({
-          ...baseQuery,
-          skip,
-          limit: CHALLAN_FETCH_BATCH_SIZE,
-        });
-
-        const pageItems = Array.isArray(page?.items) ? page.items : [];
-        allItems.push(...pageItems);
-
-        const parsedTotal = Number(page?.total ?? pageItems.length);
-        total = Number.isFinite(parsedTotal) ? parsedTotal : allItems.length;
-
-        if (pageItems.length < CHALLAN_FETCH_BATCH_SIZE) {
-          break;
-        }
-
-        skip += CHALLAN_FETCH_BATCH_SIZE;
-      }
-
-      return allItems;
+      // First page tells the total; the other pages are then fetched together (same data,
+      // same order, much faster than one after another as payments grow over the years).
+      const first = await charityClient.challans.listPaginated({ ...baseQuery, skip: 0, limit: CHALLAN_FETCH_BATCH_SIZE });
+      const firstItems = Array.isArray(first?.items) ? first.items : [];
+      const parsedTotal = Number(first?.total ?? firstItems.length);
+      const total = Number.isFinite(parsedTotal) ? parsedTotal : firstItems.length;
+      if (firstItems.length < CHALLAN_FETCH_BATCH_SIZE || total <= firstItems.length) return firstItems;
+      const skips = [];
+      for (let skip = CHALLAN_FETCH_BATCH_SIZE; skip < total; skip += CHALLAN_FETCH_BATCH_SIZE) skips.push(skip);
+      const rest = await Promise.all(skips.map((skip) =>
+        charityClient.challans.listPaginated({ ...baseQuery, skip, limit: CHALLAN_FETCH_BATCH_SIZE })));
+      const allItems = [...firstItems];
+      rest.forEach((page) => allItems.push(...(Array.isArray(page?.items) ? page.items : [])));
+      // A payment added while loading can shift a row into two pages: keep each once.
+      const seen = new Set();
+      return allItems.filter((c) => (c?.id == null || seen.has(c.id) ? c?.id == null : (seen.add(c.id), true)));
     },
     // Wait until we know the user's role so we don't fire an unscoped request
     // that gets immediately replaced once isAdmin resolves.
@@ -819,42 +811,33 @@ export default function Challans() {
 
   // ── Reject ────────────────────────────────────────────────────────────────
   // FIX: try/catch added — original silently dropped errors.
-  const handleReject = async () => {
+  // Reject with a few seconds to Undo (lib/undoable); nothing is sent until then.
+  const handleReject = () => {
     if (!selectedChallan) return;
+    const target = selectedChallan;
     const reason = rejectReason.trim();
     if (reason.length < MIN_REASON_LENGTH) return;
-    try {
-      if (selectedChallan.is_bulk_group && selectedChallan.bulk_group_id) {
-        await charityClient.bulkOperations.reject(selectedChallan.bulk_group_id, {
-          reason,
-          action: "reject",
-        });
-        updateBulkGroupStatus(selectedChallan.bulk_group_id, 'rejected');
-
+    const bulk = Boolean(target.is_bulk_group && target.bulk_group_id);
+    setRejectReason("");
+    setRejectOpen(false);
+    runWithUndo({
+      title: `Rejecting ${target.challan_number || target.challan_no || ""}`.trim(),
+      description: `${target.member_name || "Member"} · reason: ${reason}`,
+      action: () => (bulk
+        ? charityClient.bulkOperations.reject(target.bulk_group_id, { reason, action: "reject" })
+        : charityClient.challans.reject(target.id, { rejection_reason: reason })),
+      onDone: async () => {
+        if (bulk) updateBulkGroupStatus(target.bulk_group_id, "rejected");
         await refreshChallanData();
-        setRejectReason("");
-        setRejectOpen(false);
-        emitNotificationsChanged('updated');
-        toast({ title: "Bulk challan rejected." });
-        return;
-      }
-
-      await charityClient.challans.reject(selectedChallan.id, {
-        rejection_reason: reason,
-      });
-
-      await refreshChallanData();
-      setRejectReason("");
-      setRejectOpen(false);
-      emitNotificationsChanged('updated');
-      toast({ title: "Challan rejected." });
-    } catch (error) {
-      toast({
-        title: "Rejection failed",
+        emitNotificationsChanged("updated");
+        toast({ title: "Payment rejected", description: "The member was told the reason." });
+      },
+      onError: (error) => toast({
+        title: "Reject failed",
         description: error?.message || "Please try again.",
         variant: "destructive",
-      });
-    }
+      }),
+    });
   };
 
   // ── Revert to Pending ─────────────────────────────────────────────────────
@@ -982,10 +965,10 @@ export default function Challans() {
         <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              {isAdmin ? "Challans" : tr("My payments")}
+              {isAdmin ? tr("Payments") : tr("My payments")}
             </h1>
             <p className="text-slate-500 dark:text-slate-400">
-              {canDecide ? "Manage payment challans and approvals" : isAdmin ? "Follow up members' payments: create payments, upload proof, record cash" : tr("What you owe, and what you have paid")}
+              {canDecide ? tr("Record money received, check proofs and approve payments") : isAdmin ? "Follow up members' payments: create payments, upload proof, record cash" : tr("What you owe, and what you have paid")}
             </p>
           </div>
           {/* Members have "Pay now" in the summary box below. */}
@@ -1020,7 +1003,8 @@ export default function Challans() {
             entries={groupedChallans}
             isLoading={isLoading}
             myMember={myMember}
-            onPay={() => setFormOpen(true)}
+            // The member pay flow lives in MemberChallansView; it only asks for a refresh here.
+            onPay={() => refreshChallanData()}
             onUpload={(challan) => { setSelectedChallan(challan); setUploadOpen(true); }}
             onViewProof={openProofViewer}
             onDelete={setDeleteTarget}

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/appLanguage";
 import { cityProblem } from "@/lib/countries";
 import { Link, useNavigate } from "react-router-dom";
 import { CheckCircle2, Loader2, XCircle, Eye, EyeOff, ShieldCheck } from "lucide-react";
@@ -33,11 +34,12 @@ function errorMessage(err, fallback) {
 }
 
 function Field({ label, htmlFor, hint, children, optional }) {
+  const { t } = useT();
   return (
     <div className="space-y-1.5">
       <Label htmlFor={htmlFor} className="text-slate-800 dark:text-slate-100">
         {label}
-        {optional && <span className="ml-1 font-normal text-slate-500">(optional)</span>}
+        {optional && <span className="ml-1 font-normal text-slate-500">{t("(optional)")}</span>}
       </Label>
       {children}
       {hint && <p className="text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
@@ -46,6 +48,7 @@ function Field({ label, htmlFor, hint, children, optional }) {
 }
 
 export default function Activate() {
+  const { t } = useT();
   const orgBrand = useOrgBrand();
   const navigate = useNavigate();
   const [enabled, setEnabled] = useState(null);
@@ -198,7 +201,7 @@ export default function Activate() {
       header: (
         <>
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
-          <CardTitle className="text-2xl font-bold">Request sent</CardTitle>
+          <CardTitle className="text-2xl font-bold">{t("Request sent")}</CardTitle>
           <CardDescription>
             Thank you{form.full_name ? `, ${form.full_name.trim().split(/\s+/)[0]}` : ""}. We received your request for Member ID{" "}
             <strong>{done.member_code}</strong>.
@@ -208,15 +211,15 @@ export default function Activate() {
       body: (
         <>
           <ol className="space-y-3 text-sm text-slate-700 dark:text-slate-200">
-            <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">1</span>An admin checks your details against our records.</li>
-            <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">2</span><span>Sign in any time with <strong>{done.username}</strong> and your new password to see the status.</span></li>
-            <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">3</span>Once approved, you get full access with your payment history.</li>
+            <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">1</span>{t("An admin checks your details against our records.")}</li>
+            <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">2</span><span>{t("Sign in any time with")} <strong>{done.username}</strong> {t("and your new password to see the status.")}</span></li>
+            <li className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">3</span>{t("Once approved, you get full access with your payment history.")}</li>
           </ol>
           <Button
             className="w-full bg-emerald-600 hover:bg-emerald-700"
             onClick={() => navigate(APP_PATHS.LOGIN, { replace: true, state: { activationUsername: done.username } })}
           >
-            Go to sign in
+            {t("Go to sign in")}
           </Button>
         </>
       ),
@@ -225,13 +228,13 @@ export default function Activate() {
 
   if (enabled === false) {
     return shell({
-      header: <CardTitle className="text-2xl font-bold">Account activation</CardTitle>,
+      header: <CardTitle className="text-2xl font-bold">{t("Account activation")}</CardTitle>,
       body: (
         <>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Activating your account online is not available right now. Please ask an admin for an invite link.
+            {t("Activating your account online is not available right now. Please ask an admin for an invite link.")}
           </p>
-          <Button asChild variant="outline" className="w-full"><Link to={APP_PATHS.LOGIN}>Back to sign in</Link></Button>
+          <Button asChild variant="outline" className="w-full"><Link to={APP_PATHS.LOGIN}>{t("Back to sign in")}</Link></Button>
         </>
       ),
     });
@@ -240,7 +243,7 @@ export default function Activate() {
   return shell({
     header: (
       <>
-        <CardTitle className="text-2xl font-bold text-emerald-900 dark:text-emerald-200">Activate your membership</CardTitle>
+        <CardTitle className="text-2xl font-bold text-emerald-900 dark:text-emerald-200">{t("Activate your membership")}</CardTitle>
         <CardDescription>
           For existing members of {orgBrand.name}. Fill in your details and an admin will confirm them.
         </CardDescription>
@@ -260,7 +263,7 @@ export default function Activate() {
             id="member_code"
             value={form.member_code}
             onChange={(e) => set({ member_code: e.target.value })}
-            placeholder="e.g. 0012"
+            placeholder={t("e.g. 0012")}
             inputMode="text"
             autoComplete="off"
             className="font-mono tracking-wide"
@@ -307,17 +310,17 @@ export default function Activate() {
           </Field>
           <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
             <Checkbox checked={form.no_email} onCheckedChange={(v) => set({ no_email: v === true })} />
-            I don't use email
+            {t("I don't use email")}
           </label>
         </div>
 
         <div className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
           <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
-            WhatsApp number{!form.no_email && <span className="ml-1 font-normal text-slate-500">(optional)</span>}
+            WhatsApp number{!form.no_email && <span className="ml-1 font-normal text-slate-500">{t("(optional)")}</span>}
           </p>
           <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
             <Checkbox checked={form.whatsapp_same} onCheckedChange={(v) => set({ whatsapp_same: v === true })} />
-            Same as my phone number
+            {t("Same as my phone number")}
           </label>
           {!form.whatsapp_same && (
             <PhoneInput
@@ -402,16 +405,16 @@ export default function Activate() {
 
         <p className="flex gap-2 text-xs text-slate-500 dark:text-slate-400">
           <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-          Your details are only used to confirm your membership and are seen by the admins.
+          {t("Your details are only used to confirm your membership and are seen by the admins.")}
         </p>
 
         <Button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700" disabled={submitting || enabled === null}>
-          {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending...</> : "Send activation request"}
+          {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t("Sending...")}</> : t("Send activation request")}
         </Button>
 
         <div className="space-y-1 text-center text-sm text-slate-600 dark:text-slate-300">
-          <p>Already activated? <Link to={APP_PATHS.LOGIN} className="font-medium text-emerald-700 hover:underline">Sign in</Link></p>
-          <p>Have an invite code? <Link to="/register" className="font-medium text-emerald-700 hover:underline">Register with invite</Link></p>
+          <p>{t("Already activated?")} <Link to={APP_PATHS.LOGIN} className="font-medium text-emerald-700 hover:underline">{t("Sign in")}</Link></p>
+          <p>{t("Have an invite code?")} <Link to="/register" className="font-medium text-emerald-700 hover:underline">{t("Register with invite")}</Link></p>
         </div>
       </form>
     ),

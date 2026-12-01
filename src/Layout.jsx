@@ -44,6 +44,11 @@ import LocationGate from "@/components/LocationGate";
 import CorsWarningBanner from "@/components/CorsWarningBanner";
 import PWAInstallButton from "@/components/PWAInstallButton";
 import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt";
+import FirstRunChoices from "@/components/FirstRunChoices";
+import GlobalSearch from "@/components/GlobalSearch";
+import { Search as SearchIcon } from "lucide-react";
+import { PasskeyOffer, SuperadminPasskeyNudge } from "@/components/PasskeySettings";
+import { firstRunDone } from "@/lib/textSize";
 import BottomNav from "@/components/mobile/BottomNav";
 import BackButton from "@/components/mobile/BackButton";
 import { motion, AnimatePresence } from "framer-motion";
@@ -58,6 +63,8 @@ export default function Layout({ children, currentPageName }) {
   const { user: authUser, isAuthenticated, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
+  const [firstRunClosed, setFirstRunClosed] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [logoLoadError, setLogoLoadError] = useState(false);
   const [showWayfinding, setShowWayfinding] = useState(false);
   const touchStartX = useRef(0);
@@ -169,7 +176,7 @@ export default function Layout({ children, currentPageName }) {
     { name: "Dashboard", href: ROUTE_KEYS.DASHBOARD, path: PAGE_PATHS.DASHBOARD, icon: LayoutDashboard, description: "Your home view and daily summary" },
     { name: "Community", href: ROUTE_KEYS.COMMUNITY, path: PAGE_PATHS.COMMUNITY, icon: Users2, description: "Members, collections, and spending" },
     { name: "Members", href: ROUTE_KEYS.MEMBERS, path: PAGE_PATHS.MEMBERS, icon: Users, staffOnly: true, description: "Who is part of the organisation" },
-    { name: "Challans", href: ROUTE_KEYS.CHALLANS, path: PAGE_PATHS.CHALLANS, icon: Receipt, description: "Payments, receipts, and proof uploads" },
+    { name: isStaff ? "Payments" : "My payments", href: ROUTE_KEYS.CHALLANS, path: PAGE_PATHS.CHALLANS, icon: Receipt, description: "Payments, receipts, and proof uploads" },
     { name: "Campaigns", href: ROUTE_KEYS.CAMPAIGNS, path: PAGE_PATHS.CAMPAIGNS, icon: Heart, description: "Causes you can support and track" },
     { name: "Bank Details", href: ROUTE_KEYS.BANK_DETAILS, path: PAGE_PATHS.BANK_DETAILS, icon: Landmark, hidden: !bankDetailsEnabled, description: "Official account and QR for payments" },
     { name: "Relief Fund", href: ROUTE_KEYS.RELIEF, path: PAGE_PATHS.RELIEF, icon: HandHeart, description: "Help for members: death, illness, retirement" },
@@ -448,6 +455,12 @@ export default function Layout({ children, currentPageName }) {
                   {language.t("Logout")}
                 </Button>
               )}
+              {isStaff && (
+                <Button variant="ghost" size="icon" className="select-none" aria-label="Search members and payments"
+                  onClick={() => setSearchOpen(true)}>
+                  <SearchIcon className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+                </Button>
+              )}
               <Link to={PAGE_PATHS.NOTIFICATIONS}>
                 <Button variant="ghost" size="icon" className="relative select-none">
                   <Bell className="w-5 h-5 text-slate-600 dark:text-slate-400" />
@@ -508,6 +521,7 @@ export default function Layout({ children, currentPageName }) {
         {/* Page content */}
         <main className="p-4 lg:p-8 pb-20 lg:pb-8" style={{ paddingBottom: 'max(5rem, calc(5rem + env(safe-area-inset-bottom)))' }}>
           {currentPageName === "Dashboard" && <NotificationsOffBar />}
+          <SuperadminPasskeyNudge />
           <AnimatePresence mode="wait">
             <motion.div
               key={currentPageName}
@@ -525,6 +539,10 @@ export default function Layout({ children, currentPageName }) {
       {/* Bottom Navigation - Mobile Only */}
       <BottomNav />
       <PWAUpdatePrompt />
+      {/* First open on this phone: language and text size; after that, once: fingerprint sign-in */}
+      {isStaff && <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />}
+      <FirstRunChoices onClosed={() => setFirstRunClosed(true)} />
+      {(firstRunClosed || firstRunDone()) && <PasskeyOffer />}
     </div>
     </MemberWatermark>
   );

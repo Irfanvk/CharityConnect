@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useT } from "@/lib/appLanguage";
 import { Link } from "react-router-dom";
 import { Check, Landmark, Share2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { bankDetailsVerified } from "@/config/bankDetails";
 // Official bank details and UPI QR, for every signed-in user.
 // A superadmin can hide this page (setting "bank_details_enabled"); nobody can edit its content.
 export default function BankDetails() {
+  const { t } = useT();
   const settings = usePublicSettings();
   const [shared, setShared] = useState(false);
   const verified = bankDetailsVerified();
@@ -32,12 +34,12 @@ export default function BankDetails() {
         <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-slate-50">
           <Landmark className="h-6 w-6 text-emerald-700 dark:text-emerald-400" /> Bank details
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Where to send your contribution</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t("Where to send your contribution")}</p>
       </div>
 
       {settings.bank_details_enabled === false ? (
         <p className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-          Bank details are not shown in the app right now. Please ask the committee.
+          {t("Bank details are not shown in the app right now. Please ask the committee.")}
         </p>
       ) : (
         <>

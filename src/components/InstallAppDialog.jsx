@@ -7,6 +7,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
+import { useT } from "@/lib/appLanguage";
 import { useOrgBrand } from '@/lib/branding';
 import { useAuth } from '@/lib/AuthContext';
 import { APP_IMAGES } from '@/config/appPaths';
@@ -161,6 +162,7 @@ function getInstructions(state) {
  * layout; open it from anywhere with openInstallDialog().
  */
 export default function InstallAppDialog() {
+  const { t } = useT();
   const state = useInstallState();
   const orgBrand = useOrgBrand();
   const { toast } = useToast();
@@ -240,7 +242,7 @@ export default function InstallAppDialog() {
           </div>
           <DialogTitle className="text-center">Install {appName}</DialogTitle>
           <DialogDescription className="text-center">
-            Opens like an app from your home screen, and you get payment and request notifications.
+            {t("Opens like an app from your home screen, and you get payment and request notifications.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -281,7 +283,7 @@ export default function InstallAppDialog() {
             onClick={handleAlreadyInstalled}
             className="text-xs text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
           >
-            I've already installed it
+            {t("I've already installed it")}
           </button>
         </div>
       </DialogContent>

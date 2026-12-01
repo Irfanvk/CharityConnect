@@ -6,6 +6,7 @@ import '@/index.css'
 import { registerSW } from 'virtual:pwa-register'
 import { isIOSDevice } from '@/lib/device'
 import { initInstallCapture } from '@/lib/installPrompt'
+import { applyTextSize } from '@/lib/textSize'
 
 // Capture the browser's install event before React mounts so it is never missed.
 initInstallCapture();
@@ -73,6 +74,7 @@ function registerServiceWorker() {
 }
 
 document.title = APP_BRAND.TITLE;
+applyTextSize(); // bigger text chosen on this phone
 
 const handleWindowError = () => {
   if (hasMountedReactApp) {

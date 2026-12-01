@@ -8,7 +8,7 @@ import BannerCarousel from "@/components/banners/BannerCarousel";
 import UnfinishedNotice from "@/components/dashboard/UnfinishedNotice";
 import { formatMemberId } from "@/lib/utils";
 import { useAuth } from "@/lib/AuthContext";
-import { Users, Heart, Calendar, Bell, BookOpen, LogOut, MapPinned, Receipt, User, Wallet } from "lucide-react";
+import { Users, Heart, Calendar, Bell, BookOpen, LogOut, MapPinned, Receipt, Shield, User, Wallet } from "lucide-react";
 import { currentBusinessMonth, formatBusinessDate } from "@/lib/businessTime";
 
 const businessTodayLabel = () =>
@@ -27,6 +27,7 @@ import KeyNumbers from "@/components/dashboard/KeyNumbers";
 import MembersByCountryCard from "@/components/dashboard/MembersByCountryCard";
 import { getMemberSetup, isMemberSetupCompleted, saveMemberSetup } from "@/lib/memberSetup";
 import { PAGE_PATHS } from "@/config/appPaths";
+import { useT } from "@/lib/appLanguage";
 import { dismissWayfinding, recordWayfindingVisit, shouldShowWayfinding, WAYFINDING_STATE_EVENT } from "@/lib/wayfinding";
 
 const DASHBOARD_RECENT_CHALLAN_LIMIT = 200;
@@ -35,6 +36,7 @@ const DASHBOARD_CAMPAIGN_LIMIT = 200;
 const DASHBOARD_MEMBER_SAMPLE_LIMIT = 200;
 
 export default function Dashboard() {
+  const { t } = useT();
   const { user, logout } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -318,7 +320,8 @@ export default function Dashboard() {
     ? [
         { title: 'Dashboard', description: 'Start here for the daily overview and important numbers.', path: PAGE_PATHS.DASHBOARD, icon: MapPinned, tone: 'emerald' },
         { title: 'Members', description: 'See who is inside the organisation and manage their details.', path: PAGE_PATHS.MEMBERS, icon: Users, tone: 'blue' },
-        { title: 'Challans', description: 'Review payments, upload proofs, and clear pending items.', path: PAGE_PATHS.CHALLANS, icon: Receipt, tone: 'amber' },
+        { title: 'Payments', description: 'Record money received, check proofs, and clear pending items.', path: PAGE_PATHS.CHALLANS, icon: Receipt, tone: 'amber' },
+        { title: 'Admin area', description: 'Check payments, remind members, requests and every admin tool in one place.', path: PAGE_PATHS.ADMIN_AREA, icon: Shield, tone: 'emerald' },
         { title: 'Campaigns', description: 'Open, monitor, and promote active fundraising work.', path: PAGE_PATHS.CAMPAIGNS, icon: Heart, tone: 'rose' },
         { title: 'Reports', description: 'Find summaries, exports, and the financial story of the organisation.', path: PAGE_PATHS.REPORTS, icon: Wallet, tone: 'indigo' },
         { title: 'Notifications', description: 'Send and review updates so everyone in the home stays informed.', path: PAGE_PATHS.NOTIFICATIONS, icon: Bell, tone: 'slate' },
@@ -331,7 +334,8 @@ export default function Dashboard() {
       ]
     : [
         { title: 'Dashboard', description: 'Start here to see your summary and recent activity.', path: PAGE_PATHS.DASHBOARD, icon: MapPinned, tone: 'emerald' },
-        { title: 'Challans', description: 'This is where you pay, upload proof, and check your payment history.', path: PAGE_PATHS.CHALLANS, icon: Receipt, tone: 'amber' },
+        { title: 'My payments', description: 'This is where you pay, add the screenshot, and see your receipts.', path: PAGE_PATHS.CHALLANS, icon: Receipt, tone: 'amber' },
+        { title: 'Community', description: 'See where the money went and how each campaign is doing.', path: PAGE_PATHS.COMMUNITY, icon: Users, tone: 'emerald' },
         { title: 'Campaigns', description: 'Browse causes, see progress, and contribute to active drives.', path: PAGE_PATHS.CAMPAIGNS, icon: Heart, tone: 'rose' },
         { title: 'Profile', description: 'Update your personal details and keep your information current.', path: PAGE_PATHS.PROFILE, icon: User, tone: 'blue' },
         { title: 'Notifications', description: 'Read announcements and know what needs your attention.', path: PAGE_PATHS.NOTIFICATIONS, icon: Bell, tone: 'slate' },
@@ -348,8 +352,8 @@ export default function Dashboard() {
   };
 
   const welcomeSubtitle = isAdmin
-    ? 'Use this space like a control room: check the map below, move to the right section, and keep the organisation running smoothly.'
-    : 'Use this space like your home base: start here, see what needs attention, and move to the right section with confidence.';
+    ? t('Use this space like a control room: check the map below, move to the right section, and keep the organisation running smoothly.')
+    : t('Use this space like your home base: start here, see what needs attention, and move to the right section with confidence.');
 
   const HomeMapSection = () => (
     <div className="rounded-3xl border border-slate-200 bg-white/90 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
@@ -357,10 +361,10 @@ export default function Dashboard() {
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
             <MapPinned className="h-4 w-4" />
-            Home map
+            {t("Home map")}
           </div>
           <h2 className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">
-            Know where everything lives
+            {t("Know where everything lives")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             {welcomeSubtitle}
@@ -368,18 +372,18 @@ export default function Dashboard() {
         </div>
         <div className="grid gap-2 text-sm text-slate-600 dark:text-slate-300">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/70">
-            <p className="font-semibold text-slate-900 dark:text-white">How to enter</p>
-            <p className="mt-1">Sign in, land on Dashboard, then use the cards below or the sidebar to move deeper.</p>
+            <p className="font-semibold text-slate-900 dark:text-white">{t("How to enter")}</p>
+            <p className="mt-1">{t("Sign in, land on Dashboard, then use the cards below or the sidebar to move deeper.")}</p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/70">
-            <p className="font-semibold text-slate-900 dark:text-white">How to exit</p>
+            <p className="font-semibold text-slate-900 dark:text-white">{t("How to exit")}</p>
             <button
               type="button"
               onClick={logout}
               className="mt-1 inline-flex items-center gap-2 font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
             >
               <LogOut className="h-4 w-4" />
-              Logout from here
+              {t("Logout from here")}
             </button>
           </div>
           <button
@@ -387,7 +391,7 @@ export default function Dashboard() {
             onClick={() => dismissWayfinding(wayfindingUserKey)}
             className="justify-self-start rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
           >
-            Dismiss forever
+            {t("Dismiss forever")}
           </button>
         </div>
       </div>
@@ -404,10 +408,10 @@ export default function Dashboard() {
               <div className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl border ${toneClasses[item.tone]}`}>
                 <Icon className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 text-base font-semibold text-slate-900 dark:text-white">{item.title}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{item.description}</p>
+              <h3 className="mt-4 text-base font-semibold text-slate-900 dark:text-white">{t(item.title)}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{t(item.description)}</p>
               <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">
-                Open this room
+                {t("Open this room")}
               </p>
             </Link>
           );
@@ -504,8 +508,6 @@ export default function Dashboard() {
 
           {isExecutive && <ExecutiveTools />}
 
-          {showWayfinding ? <HomeMapSection /> : null}
-
           <MemberDashboard
             user={user}
             memberProfile={memberProfile}
@@ -521,6 +523,8 @@ export default function Dashboard() {
             collectionStats={collectionStats}
             payableMonths={payableMonths}
           />
+
+          {showWayfinding ? <HomeMapSection /> : null}
         </div>
       </PullToRefresh>
     );
