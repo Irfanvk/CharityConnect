@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
+import { runWithUndo } from "@/lib/undoable";
 import { currentBusinessDate } from "@/lib/businessTime";
 import ProofPicker, { proofFileProblem } from "@/components/challans/ProofPicker";
 import { formatMonth } from "@/lib/challanStatus";
@@ -59,7 +60,7 @@ export function toApprovalPayment(item) {
   };
 }
 
-export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved }) {
+export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved, onFailed, onSubmitted, onUndone }) {
   const { toast } = useToast();
   const open = Boolean(payment);
   const [receivedOn, setReceivedOn] = useState(currentBusinessDate());
@@ -72,7 +73,7 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
   const [recordError, setRecordError] = useState("");
   const [duplicate, setDuplicate] = useState(null);
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const busy = false; // the approval itself runs after the Undo time (lib/undoable)
   const [opening, setOpening] = useState(false);
 
   useEffect(() => {
@@ -110,42 +111,51 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
     }
   };
 
-  const approve = async () => {
-    setBusy(true);
-    try {
-      let recordId;
-      if (record) {
-        const up = await charityClient.files.upload(record);
-        recordId = up?.file_url || undefined;
-      }
-      const verification = {
-        received_on: receivedOn,
-        payment_method: method,
-        transaction_ref: reference.trim() || undefined,
-        received_amount: received,
-        verification_note: [refMissing && checkedHow !== "Other" ? `No reference · ${checkedHow}` : "", note.trim()]
-          .filter(Boolean).join(" · ") || undefined,
-        bank_record_file_id: recordId,
-        confirm_duplicate_ref: confirmDuplicate || undefined,
-      };
-      const result = payment.kind === "bulk"
-        ? await charityClient.bulkOperations.approve(payment.bulkGroupId, { admin_notes: note.trim() || undefined, ...verification })
-        : await charityClient.challans.approve(payment.id, verification);
-      toast({ title: "Payment approved", description: `${payment.number || ""} · the member was told and the receipt is ready.` });
-      onApproved?.(result, payment);
-      onOpenChange(false);
-    } catch (e) {
-      // The server sends details as {detail: [{msg, input: {duplicate_of}}]} (or {detail: {...}}).
-      const detail = e?.data?.detail;
-      const usedFor = (Array.isArray(detail) ? detail[0]?.input?.duplicate_of : detail?.duplicate_of) || null;
-      if (e?.status === 409 && usedFor) {
-        setDuplicate(usedFor);
-      } else {
-        toast({ title: "Could not approve", description: e?.message || "Please try again.", variant: "destructive" });
-      }
-    } finally {
-      setBusy(false);
-    }
+  // Approve with a few seconds to Undo (see lib/undoable). The bank check is sent as typed.
+  const approve = () => {
+    const p = payment;
+    const file = record;
+    const verificationBase = {
+      received_on: receivedOn,
+      payment_method: method,
+      transaction_ref: reference.trim() || undefined,
+      received_amount: received,
+      verification_note: [refMissing && checkedHow && checkedHow !== "Other" ? `No reference · ${checkedHow}` : "", note.trim()]
+        .filter(Boolean).join(" · ") || undefined,
+      confirm_duplicate_ref: confirmDuplicate || undefined,
+    };
+    const notes = note.trim() || undefined;
+    onSubmitted?.(p);
+    onOpenChange(false);
+    runWithUndo({
+      title: `Approving ${p.number || ""}`.trim(),
+      description: `${p.memberLabel} · ${inr(p.amount)}. Tap Undo if this was a mistake.`,
+      action: async () => {
+        let recordId;
+        if (file) {
+          const up = await charityClient.files.upload(file);
+          recordId = up?.file_url || undefined;
+        }
+        const verification = { ...verificationBase, bank_record_file_id: recordId };
+        return p.kind === "bulk"
+          ? charityClient.bulkOperations.approve(p.bulkGroupId, { admin_notes: notes, ...verification })
+          : charityClient.challans.approve(p.id, verification);
+      },
+      onDone: (result) => {
+        toast({ title: "Payment approved", description: `${p.number || ""} · the member was told and the receipt is ready.` });
+        onApproved?.(result, p);
+      },
+      onError: (e) => {
+        const detail = e?.data?.detail;
+        const usedFor = (Array.isArray(detail) ? detail[0]?.input?.duplicate_of : detail?.duplicate_of) || null;
+        const text = usedFor
+          ? `This bank reference was already used for ${usedFor}. Open the payment again and tick "approve anyway" if one transfer covers both.`
+          : (typeof detail === "string" && detail) || (Array.isArray(detail) && detail[0]?.msg) || e?.message || "Please try again.";
+        toast({ title: `Not approved: ${p.number || ""}`, description: text, variant: "destructive" });
+        onFailed?.(p, e);
+      },
+      onUndo: () => onUndone?.(p),
+    });
   };
 
   return (

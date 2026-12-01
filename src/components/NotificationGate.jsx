@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useT } from "@/lib/appLanguage";
 import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, BellOff, CheckCircle2, Download, Loader2 } from "lucide-react";
@@ -69,6 +70,7 @@ export function useNotificationsMissing() {
 }
 
 export default function NotificationGate() {
+  const { t } = useT();
   const location = useLocation();
   const { toast } = useToast();
   const install = useInstallState();
@@ -107,12 +109,12 @@ export default function NotificationGate() {
       window.dispatchEvent(new Event(PERMISSION_EVENT));
       if (result.status === "subscribed" || result.permission === "granted") {
         closeNotificationGate();
-        toast({ title: "Notifications are on", description: "You'll get payment updates and reminders on this device." });
+        toast({ title: t("Notifications are on"), description: t("You'll get payment updates and reminders on this device.") });
       } else if (result.status === "denied") {
         setJustDenied(true);
       }
     } catch (error) {
-      toast({ title: "Could not turn on notifications", description: error?.message || "Please try again.", variant: "destructive" });
+      toast({ title: t("Could not turn on notifications"), description: error?.message || t("Please try again."), variant: "destructive" });
     } finally {
       setBusy(false);
     }
@@ -134,12 +136,12 @@ export default function NotificationGate() {
             {blocked ? <BellOff className="h-7 w-7 text-amber-600" /> : <Bell className="h-7 w-7 text-emerald-600" />}
           </div>
           <DialogTitle className="text-center">
-            {blocked ? "Notifications are blocked" : "Turn on notifications"}
+            {blocked ? t("Notifications are blocked") : t("Turn on notifications")}
           </DialogTitle>
           <DialogDescription className="text-center">
             {iosInstall
-              ? "On iPhone, notifications work only from the installed app. Install it first, then turn them on there."
-              : "This is how you'll know when a payment is approved, a reminder is due or the admins need you."}
+              ? t("On iPhone, notifications work only from the installed app. Install it first, then turn them on there.")
+              : t("This is how you'll know when a payment is approved, a reminder is due or the admins need you.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -148,7 +150,7 @@ export default function NotificationGate() {
             {["Payment approved or needs attention", "Monthly payment reminders", "Announcements and replies to your requests"].map((text) => (
               <li key={text} className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                {text}
+                {t(text)}
               </li>
             ))}
           </ul>
@@ -157,29 +159,29 @@ export default function NotificationGate() {
         {blocked && (
           <div className="space-y-2">
             <DeniedHelp platform={env.platform} />
-            <p className="text-xs text-slate-500">Then come back here; this closes by itself once they're allowed.</p>
+            <p className="text-xs text-slate-500">{t("Then come back here; this closes by itself once they're allowed.")}</p>
           </div>
         )}
 
         <div className="space-y-2 pt-1">
           {iosInstall ? (
             <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={installFirst}>
-              <Download className="mr-2 h-4 w-4" /> Install the app
+              <Download className="mr-2 h-4 w-4" /> {t("Install the app")}
             </Button>
           ) : !blocked ? (
             <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={turnOn} disabled={busy}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bell className="mr-2 h-4 w-4" />}
-              Turn on notifications
+              {t("Turn on notifications")}
             </Button>
           ) : (
             <Button className="w-full" variant="outline" onClick={() => window.dispatchEvent(new Event(PERMISSION_EVENT))}>
-              I've allowed them – check again
+              {t("I've allowed them – check again")}
             </Button>
           )}
           <Button variant="ghost" className="w-full text-slate-500" onClick={later}>
-            Later
+            {t("Later")}
           </Button>
-          <p className="text-center text-xs text-slate-400">"Later" asks again at your next sign-in.</p>
+          <p className="text-center text-xs text-slate-400">{t("\"Later\" asks again at your next sign-in.")}</p>
         </div>
       </DialogContent>
     </Dialog>
@@ -188,6 +190,7 @@ export default function NotificationGate() {
 
 /** Slim reminder shown on the Dashboard until this device has notifications on. */
 export function NotificationsOffBar() {
+  const { t } = useT();
   const { missing, env } = useNotificationsMissing();
   if (!missing) return null;
   const blocked = env.permission === "denied";
@@ -199,11 +202,11 @@ export function NotificationsOffBar() {
     >
       <BellOff className="h-5 w-5 shrink-0 text-amber-600" />
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold">Notifications are {blocked ? "blocked" : "off"} on this device</span>
-        <span className="block text-xs text-amber-800/80 dark:text-amber-200/80">You may miss payment updates and reminders.</span>
+        <span className="block font-semibold">{blocked ? t("Notifications are blocked on this device") : t("Notifications are off on this device")}</span>
+        <span className="block text-xs text-amber-800/80 dark:text-amber-200/80">{t("You may miss payment updates and reminders.")}</span>
       </span>
       <span className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white">
-        {env.state === "ios-install" ? "Install" : blocked ? "Fix" : "Turn on"}
+        {env.state === "ios-install" ? t("Install") : blocked ? t("Fix") : t("Turn on")}
       </span>
     </button>
   );

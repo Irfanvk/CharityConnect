@@ -73,8 +73,8 @@ const PUBLIC_ROUTE_PATHS = new Set(
 
 const ADMIN_PAGES = new Set(['AuditLogs', 'Settings', 'AdminRequests', 'FundUtilization', 'Banners']);
 // Executives (view and follow up, no approving) may open these too.
-const STAFF_PAGES = new Set(['Members', 'Reports', 'Unfinished', 'AdminArea']);
-const SUPERADMIN_PAGES = new Set(['SuperadminPanel', 'Import']);
+const STAFF_PAGES = new Set(['Members', 'Reports', 'Unfinished', 'AdminArea', 'Review', 'MemberOutreach']);
+const SUPERADMIN_PAGES = new Set(['SuperadminPanel', 'Import', 'SystemHealth']);
 
 const canAccessPage = (pageKey, role) => {
   if (SUPERADMIN_PAGES.has(pageKey)) {
@@ -191,7 +191,9 @@ const AuthenticatedApp = () => {
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
-        key={location.key}
+        // The page path, not location.key: a page that clears its own ?pay=1 / ?donate= / ?compose=1
+        // link must not be rebuilt (that closed the window it had just opened).
+        key={location.pathname.toLowerCase()}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -6 }}

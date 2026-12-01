@@ -1,13 +1,16 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, CheckCircle2, Clock, Eye, FileText, History, Layers, Loader2, Receipt, Trash2, Upload, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Eye, FileText, History, Layers, Loader2, Receipt, Trash2, Upload, Wallet, XCircle } from "lucide-react";
 import { charityClient } from "@/api/charityClient";
 import { Button } from "@/components/ui/button";
 import { formatBusinessDate } from "@/lib/businessTime";
 import { isNotPaidYet } from "@/lib/challanStatus";
 import { useT, monthName } from "@/lib/appLanguage";
 import PaymentHistoryDialog from "@/components/challans/PaymentHistoryDialog";
+import MemberPayFlow from "@/components/challans/MemberPayFlow";
+import { paymentFromEntry } from "@/lib/memberPay";
+import { useAuth } from "@/lib/AuthContext";
 
 /*
  * Members' Challans: what they owe, one "Pay now" button, and their payments in three
@@ -61,7 +64,33 @@ function statusLine(challan, L) {
   return { text: L.t("Not paid yet · pay, then upload the proof"), icon: AlertCircle, cls: "text-rose-700" };
 }
 
-function PaymentCard({ challan, onUpload, onViewProof, onDelete, canDelete, hasProof, onReceipt, onHistory }) {
+/** Sent ✓ → Being checked → Approved, like tracking a parcel. */
+function StatusSteps({ challan }) {
+  const { t } = useT();
+  const bucket = memberBucket(challan);
+  if (challan.status === "rejected" || bucket === "to_pay") return null;
+  const approved = bucket === "paid";
+  const steps = [
+    { label: t("Sent"), done: true },
+    { label: t("Being checked"), done: approved, now: !approved },
+    { label: t("Approved"), done: approved },
+  ];
+  return (
+    <ol className="mt-2 flex items-center gap-1 text-xs font-semibold" aria-label={t("Status")}>
+      {steps.map((s, i) => (
+        <li key={s.label} className="flex flex-1 items-center gap-1">
+          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${s.done ? "bg-emerald-600 text-white" : s.now ? "bg-amber-400 text-white" : "bg-slate-200 text-slate-500"}`}>
+            {s.done ? "✓" : i + 1}
+          </span>
+          <span className={s.done ? "text-emerald-700" : s.now ? "text-amber-700" : "text-slate-400"}>{s.label}</span>
+          {i < steps.length - 1 && <span className={`h-0.5 flex-1 rounded ${steps[i + 1].done || steps[i + 1].now ? "bg-emerald-400" : "bg-slate-200"}`} />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function PaymentCard({ challan, onUpload, onViewProof, onDelete, canDelete, hasProof, onReceipt, onHistory, onPayThis }) {
   const L = useT();
   const { t } = L;
   const bucket = memberBucket(challan);
@@ -84,6 +113,7 @@ function PaymentCard({ challan, onUpload, onViewProof, onDelete, canDelete, hasP
       <p className={`mt-2 flex items-center gap-1.5 text-sm font-medium ${line.cls}`}>
         <Icon className="h-4 w-4 shrink-0" />{line.text}
       </p>
+      <StatusSteps challan={challan} />
       {challan.status === "rejected" && challan.rejection_reason && (
         <p className="mt-1 rounded-md bg-rose-50 px-2 py-1 text-xs text-rose-800">{t("Reason")}: {challan.rejection_reason}</p>
       )}
@@ -97,9 +127,15 @@ function PaymentCard({ challan, onUpload, onViewProof, onDelete, canDelete, hasP
         <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900 break-words"><span className="font-semibold">{t("Note")}:</span> {challan.entry_notes}</p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
+        {bucket === "to_pay" && !challan.is_bulk_group && challan.status !== "rejected" && onPayThis && (
+          <Button onClick={() => onPayThis(challan)} className="h-11 gap-2 bg-emerald-600 px-5 text-base hover:bg-emerald-700">
+            <Wallet className="h-5 w-5" />{t("Pay")}
+          </Button>
+        )}
         {bucket === "to_pay" && !challan.is_bulk_group && (
-          <Button onClick={() => onUpload(challan)} className="h-11 gap-2 bg-emerald-600 px-5 text-base hover:bg-emerald-700">
-            <Upload className="h-5 w-5" />{t(challan.status === "rejected" ? "Upload new proof" : "Upload proof")}
+          <Button onClick={() => onUpload(challan)} variant={challan.status === "rejected" ? "default" : "outline"}
+            className={`h-11 gap-2 px-5 text-base ${challan.status === "rejected" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-white"}`}>
+            <Upload className="h-5 w-5" />{t(challan.status === "rejected" ? "Upload new proof" : "I've paid: add screenshot")}
           </Button>
         )}
         {bucket === "paid" && onReceipt && (
@@ -132,6 +168,8 @@ export default function MemberChallansView({
 }) {
   const [shown, setShown] = useState(20);
   const [historyFor, setHistoryFor] = useState(null);
+  const [payFlow, setPayFlow] = useState(null); // { resume } when open
+  const { user } = useAuth();
   const L = useT();
   const { t } = L;
   const month = (m) => monthName(m, L.locale);
@@ -215,6 +253,24 @@ export default function MemberChallansView({
   const unfinished = groups.to_pay.flatMap((c) => (c.is_number_group ? c.rows : [c])).filter(isUnfinished);
   const payTogetherRows = groups.to_pay.flatMap((c) => (c.is_number_group ? c.rows : [c])).filter(canPayTogether);
   const upload = (c) => (c.is_number_group ? onPayTogether?.(c.rows, c.rows.map((r) => r.id)) : onUpload(c));
+  const memberCode = myMember?.member_code || myMember?.member_id || "";
+  // Payments started and not paid yet: the pay flow offers to finish one of these first.
+  const openPayments = groups.to_pay
+    .filter((c) => !c.is_bulk_group && c.status !== "rejected")
+    .map((c) => paymentFromEntry(c, { memberCode, userId: user?.id }))
+    .filter((p) => p && p.ids.length && p.amount > 0);
+  const startPay = (resume = null) => setPayFlow({ resume });
+  const payThis = (c) => startPay(paymentFromEntry(c, { memberCode, userId: user?.id }));
+  // A "Pay now" link (home card, WhatsApp reminder): /Challans?pay=1
+  const [params2, setParams2] = useSearchParams();
+  useEffect(() => {
+    if (params2.get("pay") === "1" && myMember?.id) {
+      startPay(null);
+      const next = new URLSearchParams(params2);
+      next.delete("pay");
+      setParams2(next, { replace: true });
+    }
+  }, [params2, myMember?.id]);
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
@@ -232,13 +288,13 @@ export default function MemberChallansView({
               ? `${month(owedMonths[0])} – ${month(owedMonths[owedMonths.length - 1])}`
               : owedMonths.map(month).join(", ")}
           </p>
-          <Button onClick={onPay} className="mt-3 h-12 w-full bg-emerald-600 text-base hover:bg-emerald-700 sm:w-auto sm:px-8">{t("Pay now")}</Button>
+          <Button onClick={() => startPay(null)} className="mt-3 h-12 w-full bg-emerald-600 text-base hover:bg-emerald-700 sm:w-auto sm:px-8">{t("Pay now")}</Button>
         </div>
       ) : (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
           <p className="flex items-center gap-2 text-lg font-bold"><CheckCircle2 className="h-6 w-6 shrink-0" />{t("You are paid up")}</p>
           {lastPaid && <p className="mt-1 text-sm">{t("Paid up to {month}. You can also pay ahead.", { month: month(lastPaid) })}</p>}
-          <Button onClick={onPay} variant="outline" className="mt-3 h-11 border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100">{t("Pay ahead or donate")}</Button>
+          <Button onClick={() => startPay(null)} variant="outline" className="mt-3 h-11 border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100">{t("Pay ahead or donate")}</Button>
         </div>
       )}
       {unfinished.length > 0 && (
@@ -298,10 +354,10 @@ export default function MemberChallansView({
         tab === "to_pay" && owedMonths.length > 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center dark:border-slate-700 dark:bg-slate-900">
             <p className="text-slate-700 dark:text-slate-200">
-              {t("No challan yet for the months you owe ({n}).", { n: owedMonths.length })}
+              {t("Nothing started yet for the months you owe ({n}).", { n: owedMonths.length })}
             </p>
             <p className="text-sm text-slate-500">{t("Tap Pay now, choose the months, then add the payment proof.")}</p>
-            <Button onClick={onPay} className="mt-3 h-11 bg-emerald-600 px-6 hover:bg-emerald-700">{t("Pay now")}</Button>
+            <Button onClick={() => startPay(null)} className="mt-3 h-11 bg-emerald-600 px-6 hover:bg-emerald-700">{t("Pay now")}</Button>
           </div>
         ) : (
           <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-500 dark:border-slate-700 dark:bg-slate-900">
@@ -317,6 +373,7 @@ export default function MemberChallansView({
                 challan={c}
                 onHistory={(x) => setHistoryFor(x.is_bulk_group && x.bulk_group_id ? { bulkGroupId: x.bulk_group_id } : { id: x.id })}
                 onUpload={upload}
+                onPayThis={payThis}
                 onReceipt={onReceipt}
                 onViewProof={onViewProof}
                 onDelete={onDelete}
@@ -334,6 +391,15 @@ export default function MemberChallansView({
         </>
       )}
       <PaymentHistoryDialog target={historyFor} onOpenChange={(open) => { if (!open) setHistoryFor(null); }} />
+      <MemberPayFlow
+        open={Boolean(payFlow)}
+        onOpenChange={(open) => { if (!open) setPayFlow(null); }}
+        myMember={myMember}
+        user={user}
+        resume={payFlow?.resume || null}
+        openPayments={payFlow?.resume ? [] : openPayments}
+        onDone={() => onPay?.("refresh")}
+      />
     </div>
   );
 }

@@ -29,6 +29,9 @@ export const ROUTE_KEYS = {
   UNFINISHED: 'Unfinished',
   MY_STATEMENT: 'MyStatement',
   ADMIN_AREA: 'AdminArea',
+  REVIEW: 'Review',
+  MEMBER_OUTREACH: 'MemberOutreach',
+  SYSTEM_HEALTH: 'SystemHealth',
 };
 
 export const APP_PATHS = {
@@ -59,6 +62,9 @@ export const PAGE_PATHS = {
   BANNERS: createPageUrl(ROUTE_KEYS.BANNERS),
   UNFINISHED: createPageUrl(ROUTE_KEYS.UNFINISHED),
   ADMIN_AREA: createPageUrl(ROUTE_KEYS.ADMIN_AREA),
+  REVIEW: createPageUrl(ROUTE_KEYS.REVIEW),
+  MEMBER_OUTREACH: createPageUrl(ROUTE_KEYS.MEMBER_OUTREACH),
+  SYSTEM_HEALTH: createPageUrl(ROUTE_KEYS.SYSTEM_HEALTH),
   MY_STATEMENT: createPageUrl(ROUTE_KEYS.MY_STATEMENT),
   BANK_DETAILS: createPageUrl(ROUTE_KEYS.BANK_DETAILS),
 };

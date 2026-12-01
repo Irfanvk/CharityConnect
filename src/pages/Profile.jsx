@@ -7,6 +7,8 @@ import { PAGE_PATHS } from "@/config/appPaths";
 import { usePublicSettings } from "@/lib/usePublicSettings";
 import { formatMemberId } from "@/lib/utils";
 import { AppLanguageSwitch, useT } from "@/lib/appLanguage";
+import TextSizeSwitch from "@/components/TextSizeSwitch";
+import PasskeySettings from "@/components/PasskeySettings";
 import { format } from "@/lib/dateTime";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -581,6 +583,23 @@ export default function Profile() {
         <Card className="border-0 p-4 shadow-sm">
           <AppLanguageSwitch />
           <p className="mt-2 text-xs text-slate-500">{t("The app shows in this language on all your devices.")}</p>
+        </Card>
+      </section>
+
+      {/* ── Text size ── */}
+      <section>
+        <h2 className="mb-2 px-1 text-sm font-semibold text-slate-700 dark:text-slate-300">{t("Text size")}</h2>
+        <Card className="border-0 p-4 shadow-sm">
+          <TextSizeSwitch />
+          <p className="mt-2 text-xs text-slate-500">{t("Bigger text is easier to read. This is for this phone only.")}</p>
+        </Card>
+      </section>
+
+      {/* ── Fingerprint sign-in ── */}
+      <section>
+        <h2 className="mb-2 px-1 text-sm font-semibold text-slate-700 dark:text-slate-300">{t("Signing in")}</h2>
+        <Card className="border-0 p-4 shadow-sm">
+          <PasskeySettings />
         </Card>
       </section>
 

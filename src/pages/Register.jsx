@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AppLanguageSwitch, useT } from "@/lib/appLanguage";
 import { cityProblem } from "@/lib/countries";
 import { charityClient } from "@/api/charityClient";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import LocationFields from "@/components/members/LocationFields";
 const REDIRECT_SECONDS = 3;
 
 export default function Register() {
+  const { t } = useT();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [step, setStep] = useState(1); // 1: enter code, 2: registration form + backend validation
@@ -143,7 +145,7 @@ export default function Register() {
     const inviteCodePattern = /^INV-[A-Z0-9]{6}$/;
 
     if (!inviteCodePattern.test(normalizedCode)) {
-      setError('Invalid invite code format. Expected format: INV-XXXXXX');
+      setError(t("Invalid invite code format. Expected format: INV-XXXXXX"));
       return;
     }
 
@@ -258,14 +260,14 @@ export default function Register() {
 
     // Validate passwords match
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match. Please try again.');
+      setError(t("Passwords do not match. Please try again."));
       setLoading(false);
       return;
     }
 
     // Validate password strength
     if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+      setError(t("Password must be at least 8 characters long."));
       setLoading(false);
       return;
     }
@@ -278,7 +280,7 @@ export default function Register() {
       return;
     }
     if (askLocation && (!formData.country || !formData.city.trim())) {
-      setError('Please choose the country you live in and enter your city.');
+      setError(t("Please choose the country you live in and enter your city."));
       setLoading(false);
       return;
     }
@@ -369,7 +371,7 @@ export default function Register() {
               <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center mx-auto mb-4">
                 <CheckCircle className="w-8 h-8 text-emerald-600" />
               </div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">Registration Successful!</h2>
+              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">{t("Registration Successful!")}</h2>
               {waitingApproval ? (
                 <p className="text-slate-600 dark:text-slate-300 mb-6">
                   Thank you for joining. The committee will check your details and approve your account;
@@ -426,6 +428,8 @@ export default function Register() {
       <div className="relative z-10 flex min-h-svh items-center justify-center pb-[env(safe-area-inset-bottom)]">
         <Card className="max-w-md w-full border-white/50 bg-white/95 text-slate-900 shadow-2xl backdrop-blur-sm dark:border-slate-500/40 dark:bg-slate-900/90 dark:text-slate-100">
           <CardHeader className="text-center pb-6">
+            {/* Language first: English / മലയാളം / ಕನ್ನಡ, before signing in */}
+            <div className="flex justify-center pb-1"><AppLanguageSwitch /></div>
             <div className="w-14 h-14 rounded-xl bg-white/80 dark:bg-slate-800/80 p-2 mx-auto mb-3 shadow-md">
               <img
                 src={APP_IMAGES.LOGOS.PRIMARY}
@@ -464,12 +468,12 @@ export default function Register() {
             {step === 1 ? (
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="inviteCode" className="text-slate-800 dark:text-slate-100">Invite Code</Label>
+                  <Label htmlFor="inviteCode" className="text-slate-800 dark:text-slate-100">{t("Invite Code")}</Label>
                   <Input
                     id="inviteCode"
                     value={inviteCode}
                     onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                    placeholder="INV-XXXXXX"
+                    placeholder={t("INV-XXXXXX")}
                     className="text-center text-lg tracking-wider font-mono"
                   />
                 </div>
@@ -478,10 +482,10 @@ export default function Register() {
                   disabled={!inviteCode}
                   className="w-full bg-emerald-600 hover:bg-emerald-700"
                 >
-                  Verify Code
+                  {t("Verify Code")}
                 </Button>
                 <p className="text-xs text-center text-slate-600 dark:text-slate-300">
-                  Don't have an invite code? Contact an administrator.
+                  {t("Don't have an invite code? Contact an administrator.")}
                 </p>
               </div>
             ) : (
@@ -489,7 +493,7 @@ export default function Register() {
                 {existing && (
                   <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-700/50 dark:bg-emerald-900/20 dark:text-emerald-100">
                     <p className="font-semibold">Welcome, {existing.full_name}</p>
-                    <p>Your member ID is <b>{existing.member_code}</b>. Your details are already with the committee.</p>
+                    <p>{t("Your member ID is")} <b>{existing.member_code}</b>{t(". Your details are already with the committee.")}</p>
                     {(existing.phone_hint || existing.email_hint) && (
                       <p className="mt-1 text-xs opacity-80">
                         On record: {[existing.phone_hint, existing.email_hint].filter(Boolean).join(' · ')}
@@ -499,7 +503,7 @@ export default function Register() {
                 )}
                 <div className="space-y-2">
                   <Label htmlFor="username" className="text-slate-800 dark:text-slate-100">
-                    Username *
+                    {t("Username *")}
                     {usernameError && (
                       <span className="text-rose-600 dark:text-rose-400 text-xs ml-1">({usernameError})</span>
                     )}
@@ -520,7 +524,7 @@ export default function Register() {
                         }, 450);
                       }
                     }}
-                    placeholder="Choose a username (3-30 characters)"
+                    placeholder={t("Choose a username (3-30 characters)")}
                     autoComplete="username"
                     required
                     className={
@@ -547,18 +551,18 @@ export default function Register() {
                     </p>
                   )}
                   {usernameCheckStatus === 'idle' && !usernameError && formData.username && (
-                    <p className="text-xs text-slate-400">Checking as you type...</p>
+                    <p className="text-xs text-slate-400">{t("Checking as you type...")}</p>
                   )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-slate-800 dark:text-slate-100">Password *</Label>
+                  <Label htmlFor="password" className="text-slate-800 dark:text-slate-100">{t("Password *")}</Label>
                   <Input
                     id="password"
                     type="password"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    placeholder="At least 8 characters"
+                    placeholder={t("At least 8 characters")}
                     autoComplete="new-password"
                     minLength={8}
                     required
@@ -566,13 +570,13 @@ export default function Register() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-slate-800 dark:text-slate-100">Confirm Password *</Label>
+                  <Label htmlFor="confirmPassword" className="text-slate-800 dark:text-slate-100">{t("Confirm Password *")}</Label>
                   <Input
                     id="confirmPassword"
                     type="password"
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                    placeholder="Re-enter your password"
+                    placeholder={t("Re-enter your password")}
                     autoComplete="new-password"
                     minLength={8}
                     required
@@ -580,8 +584,8 @@ export default function Register() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="full_name" className="text-slate-800 dark:text-slate-100">Full Name *</Label>
-                  {existing && <p className="text-xs text-slate-500 dark:text-slate-400">As the committee has it. Correct it only if it is spelled wrongly.</p>}
+                  <Label htmlFor="full_name" className="text-slate-800 dark:text-slate-100">{t("Full Name *")}</Label>
+                  {existing && <p className="text-xs text-slate-500 dark:text-slate-400">{t("As the committee has it. Correct it only if it is spelled wrongly.")}</p>}
                   <Input
                     id="full_name"
                     value={formData.full_name}
@@ -631,15 +635,15 @@ export default function Register() {
                         className={lockedEmail ? 'bg-slate-100 dark:bg-slate-800' : ''}
                         required={Boolean(lockedEmail) || (!preview && !formData.phone)}
                       />
-                      {lockedEmail && <p className="text-xs text-slate-500 dark:text-slate-400">From your invite.</p>}
+                      {lockedEmail && <p className="text-xs text-slate-500 dark:text-slate-400">{t("From your invite.")}</p>}
                     </div>
 
                     <div className="space-y-2">
                       {lockedPhone ? (
                         <>
-                          <Label htmlFor="phone" className="text-slate-800 dark:text-slate-100">Phone Number *</Label>
+                          <Label htmlFor="phone" className="text-slate-800 dark:text-slate-100">{t("Phone Number *")}</Label>
                           <Input id="phone" value={formData.phone} readOnly className="bg-slate-100 dark:bg-slate-800" />
-                          <p className="text-xs text-slate-500 dark:text-slate-400">From your invite.</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">{t("From your invite.")}</p>
                         </>
                       ) : (
                         <PhoneInput
@@ -666,7 +670,7 @@ export default function Register() {
                   {(preview ? !existing : inviteValidationMeta.allowMonthlyAmount) ? (
                     <>
                       <Label htmlFor="monthly_amount" className="text-slate-800 dark:text-slate-100">
-                        Monthly Fixed Payment (₹) *
+                        {t("Monthly Fixed Payment (₹) *")}
                       </Label>
                       <Input
                         id="monthly_amount"
@@ -679,7 +683,7 @@ export default function Register() {
                         required
                       />
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        The committee will confirm this amount after you join. You can ask to change it later from your Profile.
+                        {t("The committee will confirm this amount after you join. You can ask to change it later from your Profile.")}
                       </p>
                     </>
                   ) : (
@@ -691,7 +695,7 @@ export default function Register() {
                 </div>
 
                 <p className="text-xs text-slate-600 dark:text-slate-300">
-                  You can add your full address later from your profile.
+                  {t("You can add your full address later from your profile.")}
                 </p>
 
                 <div className="flex gap-3 pt-4">
@@ -701,7 +705,7 @@ export default function Register() {
                     onClick={() => setStep(1)}
                     className="flex-1"
                   >
-                    Back
+                    {t("Back")}
                   </Button>
                   <Button
                     type="submit"
@@ -717,7 +721,7 @@ export default function Register() {
 
             <div className="pt-2 text-center">
               <Link to={APP_PATHS.LOGIN} className="text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-300">
-                Back to Login
+                {t("Back to Login")}
               </Link>
             </div>
           </>)}
@@ -730,6 +734,7 @@ export default function Register() {
 
 /** Shown instead of the form when the invite link can't be used any more. */
 function InviteLinkNotice({ status, onLogin }) {
+  const { t } = useT();
   const text = {
     used: {
       title: "You're already registered",
@@ -757,7 +762,7 @@ function InviteLinkNotice({ status, onLogin }) {
         <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">{text.title}</p>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{text.body}</p>
       </div>
-      <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={onLogin}>Go to Login</Button>
+      <Button className="w-full bg-emerald-600 hover:bg-emerald-700" onClick={onLogin}>{t("Go to Login")}</Button>
       <Link to="/forgotpassword" className="block text-sm font-medium text-slate-500 hover:underline dark:text-slate-400">
         Forgot password?
       </Link>

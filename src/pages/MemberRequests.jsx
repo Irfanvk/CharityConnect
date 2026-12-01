@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useT } from "@/lib/appLanguage";
 import { doneByText } from "@/components/common/DoneBy";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ const REQUEST_DEEP_LINK_PARAMS = ["request"];
 const isOpen = (request) => request.status === "pending";
 
 export default function MemberRequests() {
+  const { t } = useT();
   // Open = waiting for an admin; Done = approved or not approved. Done ones stay for the record.
   const [tab, setTab] = useState("open");
   const [searchParams] = useSearchParams();
@@ -48,13 +50,13 @@ export default function MemberRequests() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["requests"] });
       toast({
-        title: "Request cancelled",
-        description: "Your pending request was cancelled.",
+        title: t("Request cancelled"),
+        description: t("Your pending request was cancelled."),
       });
     },
     onError: (error) => {
       toast({
-        title: "Unable to cancel request",
+        title: t("Unable to cancel request"),
         description: error?.message || "Please try again.",
         variant: "destructive",
       });
@@ -77,8 +79,8 @@ export default function MemberRequests() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">My Requests</h1>
-        <p className="text-slate-500">Track your submitted requests and admin responses.</p>
+        <h1 className="text-2xl font-bold text-slate-900">{t("My Requests")}</h1>
+        <p className="text-slate-500">{t("Track your submitted requests and admin responses.")}</p>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
@@ -90,7 +92,7 @@ export default function MemberRequests() {
 
       {isLoading ? (
         <Card className="border-0 shadow-sm">
-          <CardContent className="py-12 text-center text-slate-500">Loading requests...</CardContent>
+          <CardContent className="py-12 text-center text-slate-500">{t("Loading requests...")}</CardContent>
         </Card>
       ) : filtered.length === 0 ? (
         <Card className="border-0 shadow-sm">
@@ -130,7 +132,7 @@ export default function MemberRequests() {
                       ) : (
                         <>
                           <Trash2 className="w-4 h-4 mr-1" />
-                          Cancel
+                          {t("Cancel")}
                         </>
                       )}
                     </Button>

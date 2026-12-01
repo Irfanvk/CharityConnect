@@ -5,6 +5,7 @@ import {
   AlertCircle, ArrowLeft, BadgeCheck, Bell, BookOpen, CalendarPlus, Camera, ChevronRight, ExternalLink, FileSpreadsheet,
   HandCoins, HandHeart, Heart, Image, Inbox, KeyRound, Landmark, Megaphone, MessageSquare, Search, Shield, Smartphone,
   Upload, UserPen, UserPlus, UserRound, Wallet, X,
+  Activity, BellRing, Contact, FileText, Fingerprint, Languages, Layers, MessageCircle, RotateCcw, Share2, Users,
 } from "lucide-react";
 import { charityClient } from "@/api/charityClient";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import { GUIDE_TASKS, GUIDE_TEXT } from "@/lib/guideContent";
 // Only the icons the guide uses (importing the whole icon set would make the app much bigger).
 const Icons = {
   Wallet, Upload, CalendarPlus, Landmark, Camera, UserPen, Bell, KeyRound, Smartphone, HandHeart, Heart, MessageSquare, HandCoins, BadgeCheck, Inbox, UserPlus, Search, UserRound, AlertCircle, FileSpreadsheet, Image, Megaphone, Shield,
+  Activity, BellRing, Contact, FileText, Fingerprint, Languages, Layers, MessageCircle, RotateCcw, Share2, Users,
 };
 
 function TaskIcon({ name, className }) {
@@ -36,7 +38,7 @@ function TaskCard({ task, lang, onOpen }) {
       onClick={() => onOpen(task.id)}
       className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-900"
     >
-      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${task.role === "admin" ? "bg-indigo-50 text-indigo-700" : "bg-emerald-50 text-emerald-700"}`}>
+      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${task.role !== "member" ? "bg-indigo-50 text-indigo-700" : "bg-emerald-50 text-emerald-700"}`}>
         <TaskIcon name={task.icon} className="h-6 w-6" />
       </span>
       <span className="min-w-0 flex-1 text-base font-semibold text-slate-900 dark:text-white">{task.title[lang] || task.title.en}</span>
@@ -52,7 +54,7 @@ function TaskDetail({ task, lang, T, onBack }) {
     <div className="space-y-4">
       <Button variant="outline" onClick={onBack} className="h-11 gap-1.5 bg-white"><ArrowLeft className="h-5 w-5" />{T.back}</Button>
       <div className="flex items-center gap-3">
-        <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${task.role === "admin" ? "bg-indigo-50 text-indigo-700" : "bg-emerald-50 text-emerald-700"}`}>
+        <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${task.role !== "member" ? "bg-indigo-50 text-indigo-700" : "bg-emerald-50 text-emerald-700"}`}>
           <TaskIcon name={task.icon} className="h-7 w-7" />
         </span>
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{task.title[lang] || task.title.en}</h2>
@@ -92,9 +94,12 @@ export default function Documentation() {
   const [search, setSearch] = useState("");
   const { data: user } = useQuery({ queryKey: ["me"], queryFn: () => charityClient.auth.me() });
   const isAdmin = user?.role === "admin" || user?.role === "superadmin";
+  const isSuper = user?.role === "superadmin";
+  // member cards for everyone, admin cards for admins, superadmin cards for superadmins only
+  const canSee = (t) => t.role === "member" || (t.role === "admin" && isAdmin) || (t.role === "superadmin" && isSuper);
 
   const openId = params.get("topic");
-  const open = GUIDE_TASKS.find((t) => t.id === openId && (t.role === "member" || isAdmin));
+  const open = GUIDE_TASKS.find((t) => t.id === openId && canSee(t));
   const setOpen = (id) => {
     const next = new URLSearchParams(params);
     if (id) next.set("topic", id); else next.delete("topic");
@@ -104,14 +109,14 @@ export default function Documentation() {
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return GUIDE_TASKS.filter((t) => t.role === "member" || isAdmin).filter((t) => {
+    return GUIDE_TASKS.filter(canSee).filter((t) => {
       if (!term) return true;
       const hay = [t.words, ...Object.values(t.title), ...Object.values(t.steps).flat()].join(" ").toLowerCase();
       return term.split(/\s+/).every((w) => hay.includes(w));
     });
-  }, [search, isAdmin]);
+  }, [search, isAdmin, isSuper]);
   const groups = [["member", T.memberTasks], ["admin", T.adminTasks]]
-    .map(([role, heading]) => [heading, visible.filter((t) => t.role === role)])
+    .map(([role, heading]) => [heading, visible.filter((t) => (role === "admin" ? t.role !== "member" : t.role === role))])
     .filter(([, items]) => items.length);
 
   return (

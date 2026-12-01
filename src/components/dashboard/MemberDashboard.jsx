@@ -1,4 +1,5 @@
 import { isNotPaidYet } from "@/lib/challanStatus";
+import { useT } from "@/lib/appLanguage";
 import React from "react";
 import { formatMemberId } from "@/lib/utils";
 import { Link, useNavigate } from "react-router-dom";
@@ -17,7 +18,6 @@ import {
   Calendar,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   ChevronRight,
   BadgeCheck,
 } from "lucide-react";
@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import StatsCard from "./StatsCard";
 import CollectionStats from "@/components/dashboard/CollectionStats";
+import MemberHomeCard from "@/components/dashboard/MemberHomeCard";
 import FundUseList, { approvedFundRecords } from "@/components/funds/FundUseList";
 import { PAGE_PATHS } from "@/config/appPaths";
 import { getMemberSetup } from "@/lib/memberSetup";
@@ -46,12 +47,13 @@ const PIE_COLORS = ["#10b981", "#0ea5e9", "#f59e0b", "#ef4444", "#8b5cf6", "#14b
 // The infinite loop was NOT caused by this component.
 
 const statusConfig = {
-  generated: { label: "Generated", color: "bg-slate-100 text-slate-700", icon: Receipt },
+  // Plain words for members: Not paid yet / Being checked / Paid / Not accepted.
+  generated: { label: "Not paid yet", color: "bg-slate-100 text-slate-700", icon: Receipt },
   not_paid: { label: "Not paid yet", color: "bg-slate-100 text-slate-700", icon: Receipt },
-  proof_uploaded: { label: "Proof Uploaded", color: "bg-blue-100 text-blue-700", icon: AlertCircle },
-  pending: { label: "Pending", color: "bg-amber-100 text-amber-700", icon: Clock },
-  approved: { label: "Approved", color: "bg-emerald-100 text-emerald-700", icon: CheckCircle2 },
-  rejected: { label: "Rejected", color: "bg-rose-100 text-rose-700", icon: XCircle },
+  proof_uploaded: { label: "Being checked", color: "bg-amber-100 text-amber-700", icon: Clock },
+  pending: { label: "Being checked", color: "bg-amber-100 text-amber-700", icon: Clock },
+  approved: { label: "Paid", color: "bg-emerald-100 text-emerald-700", icon: CheckCircle2 },
+  rejected: { label: "Not accepted", color: "bg-rose-100 text-rose-700", icon: XCircle },
 };
 
 const getStatusForCard = (challan) => {
@@ -79,6 +81,7 @@ export default function MemberDashboard({
   communityFundRecords = [],
   payableMonths = null,
 }) {
+  const { t } = useT();
   const navigate = useNavigate();
   const memberIdentifiers = new Set(
     [memberProfile?.id, memberProfile?.member_id].filter(Boolean)
@@ -195,321 +198,17 @@ export default function MemberDashboard({
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        {setupCompletedAt && (
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            <span>
-              Setup completed {formatDistanceToNow(parseBackendDate(setupCompletedAt), { addSuffix: true })}
-            </span>
-          </div>
-        )}
-        <Button variant="outline" size="sm" onClick={onOpenSetup} className="ml-auto">
-          Open Setup Wizard
-        </Button>
-      </div>
-
-      {memberProfile && (
-        <Card className="border-0 shadow-sm bg-white dark:bg-slate-900">
-          <CardContent className="p-6">
-            <div className="flex items-start gap-4">
-              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white text-xl font-bold flex-shrink-0">
-                {memberProfile.full_name?.charAt(0)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-lg font-bold text-slate-800 dark:text-white">
-                    {memberProfile.full_name}
-                  </h2>
-                  <Badge
-                    className={`text-xs ${
-                      memberProfile.status === "active"
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {memberProfile.status}
-                  </Badge>
-                </div>
-                <p className="text-sm text-slate-500 dark:text-slate-400 font-mono">
-                  {formatMemberId(memberProfile.member_id)}
-                </p>
-                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-slate-600 dark:text-slate-400">
-                  {displayPhone && (
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5" />
-                      {displayPhone}
-                    </div>
-                  )}
-                  {displayEmail && (
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5" />
-                      {displayEmail}
-                    </div>
-                  )}
-                  {displayCity && (
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5" />
-                      {displayCity}
-                    </div>
-                  )}
-                  {memberProfile.join_date && (
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5" />
-                      Joined {formatBusinessDate(memberProfile.join_date, { month: "short", year: "numeric", day: undefined })}
-                    </div>
-                  )}
-                  {displayAddress && (
-                    <div className="sm:col-span-2 text-xs text-slate-500">
-                      Address: {displayAddress}
-                    </div>
-                  )}
-                </div>
-              </div>
-              {monthlyAmount > 0 && (
-                <div className="text-right flex-shrink-0">
-                  <p className="text-xs text-slate-500">Monthly Due</p>
-                  <p className="text-lg font-bold text-emerald-600">₹{monthlyAmount}</p>
-                  {memberProfile?.fee_confirmed === false && (
-                    <p className="text-xs font-medium text-sky-700">Waiting for the committee to confirm</p>
-                  )}
-                  {dueThroughMonth ? (
-                    <p className="text-xs font-medium text-amber-600 mt-1">
-                      Due through {format(new Date(`${dueThroughMonth}-01`), "MMM yyyy")}
-                    </p>
-                  ) : (
-                    <p className="text-xs font-medium text-emerald-600 mt-1">Up to date</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatsCard
-          title="Total Contributed"
-          value={`₹${totalContributed.toLocaleString()}`}
-          subtitle="Approved payments"
-          icon={TrendingUp}
-          color="emerald"
-        />
-        <StatsCard
-          title="Approved"
-          value={approved.length}
-          subtitle="Challans approved"
-          icon={CheckCircle2}
-          color="blue"
-        />
-        <StatsCard
-          title="Pending"
-          value={pending.length}
-          subtitle="Awaiting approval"
-          icon={Clock}
-          color="amber"
-        />
-        <StatsCard
-          title="Rejected"
-          value={rejected.length}
-          subtitle="Need attention"
-          icon={XCircle}
-          color="rose"
-        />
-      </div>
-
-      {showCollectionStats && (
-        <CollectionStats collectionStats={collectionStats} compact />
-      )}
-
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Users className="w-4 h-4 text-indigo-500" />
-              Community & Transparency
-            </CardTitle>
-            <Badge className="bg-indigo-100 text-indigo-700 border-0 text-xs">Public Member View</Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-              <p className="text-xs text-slate-500">Total Members</p>
-              <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{communityTotalMembers}</p>
-            </div>
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-              <p className="text-xs text-slate-500">Active Members</p>
-              <p className="text-xl font-bold text-emerald-600">{communityActiveMembers}</p>
-            </div>
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-              <p className="text-xs text-slate-500">Total Collection</p>
-              <p className="text-xl font-bold text-blue-600">₹{totalCollectionAllTime.toLocaleString()}</p>
-            </div>
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-              <p className="text-xs text-slate-500">Available Balance</p>
-              <p className="text-xl font-bold text-violet-600">₹{availableBalance.toLocaleString()}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-              <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3 flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-rose-500" />
-                Where Funds Are Spent
-              </h4>
-              {utilizationByCategory.length === 0 ? (
-                <p className="text-sm text-slate-500">Spending categories are not available yet.</p>
-              ) : (
-                <div className="space-y-3">
-                  <div className="h-[260px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={utilizationByCategory}
-                          dataKey="amount"
-                          nameKey="category"
-                          cx="50%"
-                          cy="47%"
-                          outerRadius={78}
-                          label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
-                        >
-                          {utilizationByCategory.map((item, index) => (
-                            <Cell key={`community-spend-${item.category}-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip formatter={(value) => `₹${Number(value || 0).toLocaleString()}`} />
-                        <Legend verticalAlign="bottom" height={36} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                  {utilizationByCategory.map((item) => {
-                    const percent = totalUtilized > 0 ? Math.round((item.amount / totalUtilized) * 100) : 0;
-                    return (
-                      <div key={`${item.category}-summary`} className="flex items-center justify-between text-sm">
-                        <span className="text-slate-700 dark:text-slate-200">{item.category}</span>
-                        <span className="font-medium text-slate-800 dark:text-slate-100">₹{item.amount.toLocaleString()} ({percent}%)</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-              <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3 flex items-center gap-2">
-                <Receipt className="w-4 h-4 text-amber-500" />
-                Recent Utilization Records
-              </h4>
-              <FundUseList records={communityFundRecords} limit={5} />
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Fellow Members</h4>
-              <Link to={PAGE_PATHS.COMMUNITY}>
-                <Button variant="ghost" size="sm" className="text-emerald-600 text-xs h-7 px-2">
-                  See all members
-                  <ChevronRight className="w-3 h-3 ml-1" />
-                </Button>
-              </Link>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {communityMembers.slice(0, 10).map((member) => (
-                <div
-                  key={member.id || member.member_id || member.email}
-                  className="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
-                >
-                  {member.full_name || member.member_code || `Member #${member.id}`}
-                </div>
-              ))}
-              {communityMembers.length === 0 && (
-                <Link to={PAGE_PATHS.COMMUNITY} className="text-sm text-emerald-600 hover:underline">
-                  View the full member directory →
-                </Link>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-amber-500" />
-              Upcoming Dues
-            </CardTitle>
-            {allDueEntries.length > 0 && (
-              <Badge className="bg-amber-100 text-amber-700 border-0">
-                Outstanding: ₹{totalOutstanding.toLocaleString()} across {allDueEntries.length} month{allDueEntries.length !== 1 ? 's' : ''}
-              </Badge>
-            )}
-          </div>
-          {dueThroughMonth && (
-            <p className="text-xs text-slate-500 mt-1">
-              Dues pending through {format(new Date(`${dueThroughMonth}-01`), 'MMMM yyyy')}
-            </p>
-          )}
-        </CardHeader>
-        <CardContent>
-          {allDueEntries.length === 0 ? (
-            <div className="flex items-center gap-2 text-emerald-600 text-sm py-3">
-              <CheckCircle2 className="w-5 h-5" />
-              <span className="font-medium">All payments up to date</span>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {allDueEntries.map((challan) => (
-                <div
-                  key={challan.id}
-                  className="flex items-center justify-between p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800"
-                >
-                  <div className="flex items-center gap-3">
-                    <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
-                    <div>
-                      <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        {challan.month ? format(new Date(`${challan.month}-01`), 'MMMM yyyy') : '—'}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {challan.isMissing ? 'Not yet created' : (challan.challan_number || `#${challan.id}`)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-semibold text-amber-700">₹{(challan.amount || 0).toLocaleString()}</span>
-                    <Badge className="text-xs bg-amber-100 text-amber-700 border-0">
-                      {challan.isMissing ? 'Due' : 'Pending'}
-                    </Badge>
-                    <button
-                      onClick={() =>
-                        navigate(
-                          challan.isMissing
-                            ? `${PAGE_PATHS.CHALLANS}?month=${challan.month}`
-                            : `${PAGE_PATHS.CHALLANS}?challan=${challan.id}`
-                        )
-                      }
-                      className="text-xs font-medium text-emerald-600 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors"
-                    >
-                      Pay Now
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {/* The answer first: what to pay now, with one button */}
+      <MemberHomeCard challans={myChallans} payable={payableMonths} monthlyAmount={monthlyAmount} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="border-0 shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base">Recent Challans</CardTitle>
+              <CardTitle className="text-base">{t("Recent payments")}</CardTitle>
               <Link to={PAGE_PATHS.CHALLANS}>
                 <Button variant="ghost" size="sm" className="text-emerald-600 text-xs">
-                  View All
+                  {t("View All")}
                   <ChevronRight className="w-3 h-3 ml-1" />
                 </Button>
               </Link>
@@ -517,7 +216,7 @@ export default function MemberDashboard({
           </CardHeader>
           <CardContent className="space-y-2">
             {recentChallans.length === 0 ? (
-              <p className="text-sm text-slate-400 text-center py-4">No challans yet</p>
+              <p className="text-sm text-slate-400 text-center py-4">{t("No payments yet")}</p>
             ) : (
               recentChallans.map((challan) => {
                 const status = getStatusForCard(challan);
@@ -557,7 +256,7 @@ export default function MemberDashboard({
           {monthlyAmount > 0 && (
             <Card className="border-0 shadow-sm">
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Upcoming Months</CardTitle>
+                <CardTitle className="text-base">{t("Upcoming Months")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {upcomingMonths.length === 0 ? (
@@ -587,10 +286,10 @@ export default function MemberDashboard({
           <Card className="border-0 shadow-sm">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Active Campaigns</CardTitle>
+                <CardTitle className="text-base">{t("Active Campaigns")}</CardTitle>
                 <Link to={PAGE_PATHS.CAMPAIGNS}>
                   <Button variant="ghost" size="sm" className="text-emerald-600 text-xs">
-                    View All
+                    {t("View All")}
                     <ChevronRight className="w-3 h-3 ml-1" />
                   </Button>
                 </Link>
@@ -598,7 +297,7 @@ export default function MemberDashboard({
             </CardHeader>
             <CardContent className="space-y-3">
               {myCampaigns.filter((c) => c.status === "active").slice(0, 3).length === 0 ? (
-                <p className="text-sm text-slate-400 text-center py-2">No active campaigns</p>
+                <p className="text-sm text-slate-400 text-center py-2">{t("No active campaigns")}</p>
               ) : (
                 myCampaigns
                   .filter((c) => c.status === "active")
@@ -618,7 +317,7 @@ export default function MemberDashboard({
                             </span>
                             {participated && (
                               <Badge className="text-xs bg-emerald-100 text-emerald-700 border-0">
-                                Donated
+                                {t("Donated")}
                               </Badge>
                             )}
                           </div>
@@ -636,6 +335,322 @@ export default function MemberDashboard({
           </Card>
         </div>
       </div>
+      {/* Everything else, one tap away: profile, totals, the committee, dues, setup */}
+      <details className="group rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          {t("More: my profile, totals and the committee")}
+          <span className="text-slate-400 transition group-open:rotate-180">▾</span>
+        </summary>
+        <div className="space-y-6 p-4 pt-0">
+      <div className="flex justify-between items-center">
+        {setupCompletedAt && (
+          <div className="flex items-center gap-2 text-sm text-slate-500">
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+            <span>
+              Setup completed {formatDistanceToNow(parseBackendDate(setupCompletedAt), { addSuffix: true })}
+            </span>
+          </div>
+        )}
+        <Button variant="outline" size="sm" onClick={onOpenSetup} className="ml-auto">
+          {t("Open Setup Wizard")}
+        </Button>
+      </div>
+
+      {memberProfile && (
+        <Card className="border-0 shadow-sm bg-white dark:bg-slate-900">
+          <CardContent className="p-6">
+            <div className="flex items-start gap-4">
+              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white text-xl font-bold flex-shrink-0">
+                {memberProfile.full_name?.charAt(0)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-lg font-bold text-slate-800 dark:text-white">
+                    {memberProfile.full_name}
+                  </h2>
+                  <Badge
+                    className={`text-xs ${
+                      memberProfile.status === "active"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {memberProfile.status === "active" ? "Active member" : memberProfile.status === "inactive" ? "Not active" : memberProfile.status}
+                  </Badge>
+                </div>
+                <p className="text-sm text-slate-500 dark:text-slate-400 font-mono">
+                  {formatMemberId(memberProfile.member_id)}
+                </p>
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-slate-600 dark:text-slate-400">
+                  {displayPhone && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5" />
+                      {displayPhone}
+                    </div>
+                  )}
+                  {displayEmail && (
+                    <div className="flex items-center gap-2">
+                      <Mail className="w-3.5 h-3.5" />
+                      {displayEmail}
+                    </div>
+                  )}
+                  {displayCity && (
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-3.5 h-3.5" />
+                      {displayCity}
+                    </div>
+                  )}
+                  {memberProfile.join_date && (
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5" />
+                      Joined {formatBusinessDate(memberProfile.join_date, { month: "short", year: "numeric", day: undefined })}
+                    </div>
+                  )}
+                  {displayAddress && (
+                    <div className="sm:col-span-2 text-xs text-slate-500">
+                      Address: {displayAddress}
+                    </div>
+                  )}
+                </div>
+              </div>
+              {monthlyAmount > 0 && (
+                <div className="text-right flex-shrink-0">
+                  <p className="text-xs text-slate-500">{t("Monthly Due")}</p>
+                  <p className="text-lg font-bold text-emerald-600">₹{monthlyAmount}</p>
+                  {memberProfile?.fee_confirmed === false && (
+                    <p className="text-xs font-medium text-sky-700">{t("Waiting for the committee to confirm")}</p>
+                  )}
+                  {dueThroughMonth ? (
+                    <p className="text-xs font-medium text-amber-600 mt-1">
+                      Due through {format(new Date(`${dueThroughMonth}-01`), "MMM yyyy")}
+                    </p>
+                  ) : (
+                    <p className="text-xs font-medium text-emerald-600 mt-1">{t("Up to date")}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatsCard
+          title="Total Contributed"
+          value={`₹${totalContributed.toLocaleString()}`}
+          subtitle="Approved payments"
+          icon={TrendingUp}
+          color="emerald"
+        />
+        <StatsCard
+          title="Approved"
+          value={approved.length}
+          subtitle="Payments approved"
+          icon={CheckCircle2}
+          color="blue"
+        />
+        <StatsCard
+          title="Pending"
+          value={pending.length}
+          subtitle="Awaiting approval"
+          icon={Clock}
+          color="amber"
+        />
+        <StatsCard
+          title="Rejected"
+          value={rejected.length}
+          subtitle="Need attention"
+          icon={XCircle}
+          color="rose"
+        />
+      </div>
+
+      {showCollectionStats && (
+        <CollectionStats collectionStats={collectionStats} compact />
+      )}
+
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Users className="w-4 h-4 text-indigo-500" />
+              {t("Community & Transparency")}
+            </CardTitle>
+            <Badge className="bg-indigo-100 text-indigo-700 border-0 text-xs">{t("Public Member View")}</Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+              <p className="text-xs text-slate-500">{t("Total Members")}</p>
+              <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{communityTotalMembers}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+              <p className="text-xs text-slate-500">{t("Active Members")}</p>
+              <p className="text-xl font-bold text-emerald-600">{communityActiveMembers}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+              <p className="text-xs text-slate-500">{t("Total Collection")}</p>
+              <p className="text-xl font-bold text-blue-600">₹{totalCollectionAllTime.toLocaleString()}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+              <p className="text-xs text-slate-500">{t("Available Balance")}</p>
+              <p className="text-xl font-bold text-violet-600">₹{availableBalance.toLocaleString()}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+              <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3 flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-rose-500" />
+                {t("Where Funds Are Spent")}
+              </h4>
+              {utilizationByCategory.length === 0 ? (
+                <p className="text-sm text-slate-500">{t("Spending categories are not available yet.")}</p>
+              ) : (
+                <div className="space-y-3">
+                  <div className="h-[260px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={utilizationByCategory}
+                          dataKey="amount"
+                          nameKey="category"
+                          cx="50%"
+                          cy="47%"
+                          outerRadius={78}
+                          label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                        >
+                          {utilizationByCategory.map((item, index) => (
+                            <Cell key={`community-spend-${item.category}-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(value) => `₹${Number(value || 0).toLocaleString()}`} />
+                        <Legend verticalAlign="bottom" height={36} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  {utilizationByCategory.map((item) => {
+                    const percent = totalUtilized > 0 ? Math.round((item.amount / totalUtilized) * 100) : 0;
+                    return (
+                      <div key={`${item.category}-summary`} className="flex items-center justify-between text-sm">
+                        <span className="text-slate-700 dark:text-slate-200">{item.category}</span>
+                        <span className="font-medium text-slate-800 dark:text-slate-100">₹{item.amount.toLocaleString()} ({percent}%)</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+              <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-3 flex items-center gap-2">
+                <Receipt className="w-4 h-4 text-amber-500" />
+                {t("Recent Utilization Records")}
+              </h4>
+              <FundUseList records={communityFundRecords} limit={5} />
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{t("Fellow Members")}</h4>
+              <Link to={PAGE_PATHS.COMMUNITY}>
+                <Button variant="ghost" size="sm" className="text-emerald-600 text-xs h-7 px-2">
+                  {t("See all members")}
+                  <ChevronRight className="w-3 h-3 ml-1" />
+                </Button>
+              </Link>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {communityMembers.slice(0, 10).map((member) => (
+                <div
+                  key={member.id || member.member_id || member.email}
+                  className="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200"
+                >
+                  {member.full_name || member.member_code || `Member #${member.id}`}
+                </div>
+              ))}
+              {communityMembers.length === 0 && (
+                <Link to={PAGE_PATHS.COMMUNITY} className="text-sm text-emerald-600 hover:underline">
+                  {t("View the full member directory →")}
+                </Link>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Receipt className="w-4 h-4 text-amber-500" />
+              {t("Upcoming Dues")}
+            </CardTitle>
+            {allDueEntries.length > 0 && (
+              <Badge className="bg-amber-100 text-amber-700 border-0">
+                Outstanding: ₹{totalOutstanding.toLocaleString()} across {allDueEntries.length} month{allDueEntries.length !== 1 ? 's' : ''}
+              </Badge>
+            )}
+          </div>
+          {dueThroughMonth && (
+            <p className="text-xs text-slate-500 mt-1">
+              Dues pending through {format(new Date(`${dueThroughMonth}-01`), 'MMMM yyyy')}
+            </p>
+          )}
+        </CardHeader>
+        <CardContent>
+          {allDueEntries.length === 0 ? (
+            <div className="flex items-center gap-2 text-emerald-600 text-sm py-3">
+              <CheckCircle2 className="w-5 h-5" />
+              <span className="font-medium">{t("All payments up to date")}</span>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {allDueEntries.map((challan) => (
+                <div
+                  key={challan.id}
+                  className="flex items-center justify-between p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800"
+                >
+                  <div className="flex items-center gap-3">
+                    <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                        {challan.month ? format(new Date(`${challan.month}-01`), 'MMMM yyyy') : '—'}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {challan.isMissing ? 'Not yet created' : (challan.challan_number || `#${challan.id}`)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-semibold text-amber-700">₹{(challan.amount || 0).toLocaleString()}</span>
+                    <Badge className="text-xs bg-amber-100 text-amber-700 border-0">
+                      {challan.isMissing ? 'Due' : 'Pending'}
+                    </Badge>
+                    <button
+                      onClick={() =>
+                        navigate(
+                          challan.isMissing
+                            ? `${PAGE_PATHS.CHALLANS}?month=${challan.month}`
+                            : `${PAGE_PATHS.CHALLANS}?challan=${challan.id}`
+                        )
+                      }
+                      className="text-xs font-medium text-emerald-600 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors"
+                    >
+                      {t("Pay Now")}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+        </div>
+      </details>
     </div>
   );
 }

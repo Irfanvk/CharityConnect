@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
-import { isOwnMemberRecord } from "@/components/challans/AdminRecordPaymentForm";
+import { isOwnMemberRecord } from "@/lib/ownMember";
 
 /*
  * "New payment" for admins and executives, one simple question per screen:
@@ -336,6 +336,8 @@ export default function NewPaymentWizard({
             </div>
           </>
         )}
+        {/* Stays at the bottom of the window: the month list can be long (months ahead). */}
+        <div className="sticky -bottom-4 z-10 -mx-4 space-y-2 border-t border-slate-200 bg-white px-4 pb-4 pt-3 shadow-[0_-8px_16px_-8px_rgba(15,23,42,0.15)] sm:-bottom-6 sm:-mx-6 sm:px-6 sm:pb-6 dark:border-slate-700 dark:bg-slate-900">
         {months.length > 0 && (
           <div className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800">
             <p className="text-base font-semibold">{months.length} {months.length === 1 ? "month" : "months"} · {inr(total)}</p>
@@ -361,6 +363,7 @@ export default function NewPaymentWizard({
           onClick={() => go("how")}>
           Next
         </Button>
+        </div>
       </div>
     ),
 

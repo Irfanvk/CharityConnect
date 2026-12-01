@@ -84,3 +84,31 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
+
+// A payment screenshot shared from GPay, PhonePe, a bank app… ("Share" -> this app).
+// Keep the file on this phone only and open the app's "Add this screenshot?" page; nothing is
+// uploaded until the member confirms which payment it belongs to (src/pages/ShareReceive.jsx).
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'POST' || url.origin !== self.location.origin || url.pathname !== '/share-target') {
+    return;
+  }
+  event.respondWith((async () => {
+    try {
+      const form = await event.request.formData();
+      const file = form.getAll('screenshot').find((f) => f && typeof f === 'object' && f.size > 0);
+      if (!file) return Response.redirect('/ShareReceive?error=nofile', 303);
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const cache = await caches.open('share-target-v1');
+      // Only the newest few shared files are kept.
+      const old = await cache.keys();
+      await Promise.all(old.slice(0, Math.max(0, old.length - 4)).map((req) => cache.delete(req)));
+      await cache.put(`/shared/${id}`, new Response(file, {
+        headers: { 'content-type': file.type || 'image/jpeg', 'x-file-name': encodeURIComponent(file.name || 'screenshot.jpg') },
+      }));
+      return Response.redirect(`/ShareReceive?shared=${id}`, 303);
+    } catch {
+      return Response.redirect('/ShareReceive?error=failed', 303);
+    }
+  })());
+});

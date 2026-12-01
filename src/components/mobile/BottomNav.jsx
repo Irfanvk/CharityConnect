@@ -4,14 +4,18 @@ import { Link, useLocation } from "react-router-dom";
 import { PAGE_PATHS, ROUTE_KEYS } from "@/config/appPaths";
 import { LayoutDashboard, Receipt, Heart, User } from "lucide-react";
 import { useT } from "@/lib/appLanguage";
+import { useAuth } from "@/lib/AuthContext";
+import { isStaffRole } from "@/lib/roles";
 
 export default function BottomNav() {
   const { t } = useT();
+  const { user } = useAuth();
   const location = useLocation();
 
   const navItems = [
     { name: "Dashboard", href: ROUTE_KEYS.DASHBOARD, path: PAGE_PATHS.DASHBOARD, icon: LayoutDashboard },
-    { name: "Challans",  href: ROUTE_KEYS.CHALLANS,  path: PAGE_PATHS.CHALLANS,  icon: Receipt },
+    // Plain words: members see "My payments", staff "Payments" (the page is still /Challans).
+    { name: isStaffRole(user) ? "Payments" : "My payments", href: ROUTE_KEYS.CHALLANS, path: PAGE_PATHS.CHALLANS, icon: Receipt },
     { name: "Campaigns", href: ROUTE_KEYS.CAMPAIGNS, path: PAGE_PATHS.CAMPAIGNS, icon: Heart },
     { name: "Profile",   href: ROUTE_KEYS.PROFILE,   path: PAGE_PATHS.PROFILE,   icon: User },
   ];

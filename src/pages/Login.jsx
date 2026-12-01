@@ -1,4 +1,5 @@
 import BannerCarousel from "@/components/banners/BannerCarousel";
+import { AppLanguageSwitch, useT } from "@/lib/appLanguage";
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { charityClient } from '@/api/charityClient';
@@ -11,7 +12,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff, Loader2, Clock, XCircle, BadgeCheck } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Clock, XCircle, BadgeCheck, Fingerprint } from 'lucide-react';
+import { getPasskey, passkeyAddedHere, passkeyCancelled, passkeysAvailable } from '@/lib/passkeys';
 import { REMEMBERED_LOGIN_KEY } from '@/config/constants';
 import { markNewLogin } from '@/lib/installPrompt';
 
@@ -45,6 +47,7 @@ function formatDay(iso) {
 }
 
 function ActivationStatus({ status, onBack }) {
+  const { t } = useT();
   const pending = status.type === 'activation_pending';
   const firstName = String(status.full_name || '').trim().split(/\s+/)[0];
   return (
@@ -63,25 +66,25 @@ function ActivationStatus({ status, onBack }) {
       </div>
       {pending ? (
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          Once an admin confirms your details, sign in again with the same username and password to get full access.
+          {t("Once an admin confirms your details, sign in again with the same username and password to get full access.")}
         </p>
       ) : (
         <>
           {status.reason && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-left text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
-              <p className="text-xs font-medium uppercase tracking-wide">Reason</p>
+              <p className="text-xs font-medium uppercase tracking-wide">{t("Reason")}</p>
               <p className="mt-1 whitespace-pre-wrap break-words">{status.reason}</p>
             </div>
           )}
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Please check your Member ID and details and apply again, or contact an admin.
+            {t("Please check your Member ID and details and apply again, or contact an admin.")}
           </p>
           <Button asChild className="w-full bg-emerald-600 hover:bg-emerald-700">
-            <Link to="/activate">Apply again</Link>
+            <Link to="/activate">{t("Apply again")}</Link>
           </Button>
         </>
       )}
-      <Button variant="outline" className="w-full" onClick={onBack}>Back to sign in</Button>
+      <Button variant="outline" className="w-full" onClick={onBack}>{t("Back to sign in")}</Button>
     </CardContent>
   );
 }
@@ -99,6 +102,7 @@ function saveRememberedUsername(username) {
 }
 
 export default function Login() {
+  const { t } = useT();
   const orgBrand = useOrgBrand();
   const location = useLocation();
   // Arriving from a successful registration pre-fills the new username.
@@ -110,7 +114,11 @@ export default function Login() {
     username: registeredUsername || activationUsername || rememberedUsername,  // Accepts both username and email
     password: ''
   });
-  const [rememberMe, setRememberMe] = useState(Boolean(rememberedUsername));
+  // Stay signed in by default: members sign in on their own phone. Untick on a shared phone.
+  const [rememberMe, setRememberMe] = useState(true);
+  const [canFingerprint, setCanFingerprint] = useState(false);
+  const [fingerprintBusy, setFingerprintBusy] = useState(false);
+  React.useEffect(() => { passkeysAvailable().then(setCanFingerprint); }, []);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -145,6 +153,30 @@ export default function Login() {
       [name]: value
     }));
     setError(''); // Clear error when user types
+  };
+
+  // One touch: the phone's fingerprint / face / screen lock (passkey added earlier in Profile).
+  const signInWithFingerprint = async () => {
+    setError('');
+    setFingerprintBusy(true);
+    try {
+      const { options, challenge_token } = await charityClient.auth.passkeys.loginOptions();
+      const credential = await getPasskey(options);
+      const response = await charityClient.auth.passkeys.login(credential, challenge_token);
+      markNewLogin();
+      const currentUser = response?.user || await charityClient.auth.me();
+      setAuthenticatedUser(currentUser);
+      navigate(redirectTarget, { replace: true });
+    } catch (err) {
+      if (passkeyCancelled(err)) {
+        setError(t("Fingerprint sign-in was cancelled or is not set up on this phone. Sign in with your password, then turn it on in Profile."));
+      } else {
+        const detail = Array.isArray(err?.data?.detail) ? err.data.detail[0]?.msg : err?.data?.detail;
+        setError((typeof detail === 'string' && detail) || err?.message || t("Fingerprint sign-in did not work. Please use your password."));
+      }
+    } finally {
+      setFingerprintBusy(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -186,13 +218,13 @@ export default function Login() {
       if (status === 403 && typeof serverText === 'string' && serverText.trim()) {
         msg = serverText; // e.g. "Your account is waiting for the committee to approve it."
       } else if (status === 401 || status === 403) {
-        msg = 'Invalid username or password.';
+        msg = t("Invalid username or password.");
       } else if (status === 429) {
-        msg = 'Too many login attempts. Please wait a moment and try again.';
+        msg = t("Too many login attempts. Please wait a moment and try again.");
       } else if (status >= 500 || err?.name === 'TypeError') {
-        msg = 'Server is unavailable. Please try again shortly.';
+        msg = t("Server is unavailable. Please try again shortly.");
       } else {
-        msg = err?.message || 'Login failed. Please check your credentials and try again.';
+        msg = err?.message || t("Login failed. Please check your credentials and try again.");
       }
       setError(msg);
     } finally {
@@ -233,6 +265,8 @@ export default function Login() {
       <BannerCarousel place="login" className="max-w-md" />
       <Card className="w-full max-w-md border-white/50 bg-white/95 text-slate-900 shadow-2xl backdrop-blur-sm dark:border-slate-500/40 dark:bg-slate-900/90 dark:text-slate-100">
         <CardHeader className="space-y-1">
+          {/* Language first: English / മലയാളം / ಕನ್ನಡ, before signing in */}
+          <div className="flex justify-center pb-1"><AppLanguageSwitch /></div>
           <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-xl bg-white/80 p-2 shadow-md dark:bg-slate-800/80">
             <img
               src={orgBrand.logoUrl || APP_IMAGES.LOGOS.PRIMARY}
@@ -256,13 +290,13 @@ export default function Login() {
           <CardContent className="space-y-4">
             {activationUsername && !error && (
               <Alert className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-                <AlertDescription>Request sent. Sign in with your new username and password to check its status.</AlertDescription>
+                <AlertDescription>{t("Request sent. Sign in with your new username and password to check its status.")}</AlertDescription>
               </Alert>
             )}
 
             {registeredUsername && !error && (
               <Alert className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-                <AlertDescription>Registration successful. Sign in with your new password.</AlertDescription>
+                <AlertDescription>{t("Registration successful. Sign in with your new password.")}</AlertDescription>
               </Alert>
             )}
 
@@ -273,12 +307,12 @@ export default function Login() {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="username" className="text-slate-800 dark:text-slate-100">Username or Email</Label>
+              <Label htmlFor="username" className="text-slate-800 dark:text-slate-100">{t("Username or Email")}</Label>
               <Input
                 id="username"
                 name="username"
                 type="text"
-                placeholder="Enter username or email"
+                placeholder={t("Enter username or email")}
                 value={credentials.username}
                 onChange={handleChange}
                 required
@@ -289,13 +323,13 @@ export default function Login() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-slate-800 dark:text-slate-100">Password</Label>
+              <Label htmlFor="password" className="text-slate-800 dark:text-slate-100">{t("Password")}</Label>
               <div className="relative">
                 <Input
                   id="password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter your password"
+                  placeholder={t("Enter your password")}
                   value={credentials.password}
                   onChange={handleChange}
                   required
@@ -326,10 +360,10 @@ export default function Login() {
               />
               <div className="grid gap-0.5 leading-none">
                 <Label htmlFor="remember-me" className="cursor-pointer text-slate-800 dark:text-slate-100">
-                  Remember me
+                  {t("Stay signed in on this phone")}
                 </Label>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Don't use on shared devices.
+                  {t("Untick this on a shared phone or computer.")}
                 </p>
               </div>
             </div>
@@ -342,12 +376,21 @@ export default function Login() {
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
+                  {t("Signing in...")}
                 </>
               ) : (
-                'Sign In'
+                t("Sign in")
               )}
             </Button>
+
+            {canFingerprint && (
+              <Button type="button" variant={passkeyAddedHere() ? 'default' : 'outline'} onClick={signInWithFingerprint}
+                disabled={isLoading || fingerprintBusy}
+                className={`h-12 w-full gap-2 text-base ${passkeyAddedHere() ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}>
+                {fingerprintBusy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Fingerprint className="h-5 w-5" />}
+                Sign in with fingerprint
+              </Button>
+            )}
           </CardContent>
         </form>
 
@@ -356,7 +399,7 @@ export default function Login() {
             <Button asChild variant="outline" className="h-auto w-full whitespace-normal border-emerald-300 py-2.5 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-200 dark:hover:bg-emerald-950/40">
               <Link to="/activate">
                 <BadgeCheck className="mr-2 h-4 w-4 shrink-0" />
-                I'm already a member – activate my account
+                {t("I'm already a member – activate my account")}
               </Link>
             </Button>
           )}
@@ -374,7 +417,7 @@ export default function Login() {
               to="/register" 
               className="font-medium text-emerald-700 hover:underline dark:text-emerald-300"
             >
-              Register with invite code
+              {t("Register with invite code")}
             </Link>
           </div>
         </CardFooter>
