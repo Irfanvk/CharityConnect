@@ -2,6 +2,7 @@ import { AUTH_TOKEN_KEY, SESSION_EXPIRED_TOAST_KEY } from '@/config/constants';
 import { APP_PATHS } from '@/config/appPaths';
 import { API_PATHS } from '@/config/apiPaths';
 import { tokenManager } from '@/lib/tokenManager';
+import { noteMaintenanceRefusal } from '@/lib/maintenance';
 
 function resolveApiBaseUrl() {
   const configuredBaseUrl = String(import.meta.env.VITE_CHARITY_APP_BASE_URL || '').trim();
@@ -355,7 +356,8 @@ async function apiFetch(path, options = {}, query = {}) {
     if (!response.ok) {
       throw {
         status: response.status,
-        message: parseErrorMessage(data, response.statusText),
+        // Maintenance mode: tell the banner at once, and say it in the member's language.
+        message: noteMaintenanceRefusal(response.status, data) || parseErrorMessage(data, response.statusText),
         data,
       };
     }
@@ -434,7 +436,7 @@ function apiUploadFormData(path, formData, options = {}) {
       if (status < 200 || status >= 300) {
         reject({
           status: status || 500,
-          message: parseErrorMessage(data, xhr.statusText || 'Request failed'),
+          message: noteMaintenanceRefusal(status, data) || parseErrorMessage(data, xhr.statusText || 'Request failed'),
           data,
         });
         return;
@@ -1150,6 +1152,10 @@ const charityClient = {
 
     getBranding: async () => {
       return apiFetch(API_PATHS.branding, { method: 'GET' });
+    },
+
+    getMaintenance: async () => {
+      return apiFetch(API_PATHS.maintenance, { method: 'GET' });
     },
 
     listPasswordResetRequests: async (query = {}) => {

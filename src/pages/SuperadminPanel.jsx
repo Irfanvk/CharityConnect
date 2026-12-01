@@ -35,7 +35,14 @@ const SUPERADMIN_USERS_BATCH_LIMIT = 200;
 export default function SuperadminPanel() {
   const [user, setUser] = useState(null);
   const [search, setSearch] = useState("");
-  const [activeSection, setActiveSection] = useState(null);
+  // ?section=platform opens Platform settings straight away (link in the maintenance banner).
+  const [activeSection, setActiveSection] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("section") || null;
+    } catch {
+      return null;
+    }
+  });
   const [confirmDialog, setConfirmDialog] = useState({ open: false, userId: null, targetRole: null, userName: null });
 
   const queryClient = useQueryClient();

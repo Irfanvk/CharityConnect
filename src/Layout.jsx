@@ -56,6 +56,7 @@ import { useNotifications } from "@/context/NotificationContext";
 import { dismissWayfinding, recordWayfindingVisit, shouldShowWayfinding, WAYFINDING_STATE_EVENT } from "@/lib/wayfinding";
 import MemberWatermark from "@/components/MemberWatermark";
 import AnnouncementBanner from "@/components/branding/AnnouncementBanner";
+import MaintenanceBanner from "@/components/branding/MaintenanceBanner";
 import ThemeDecoration from "@/components/branding/ThemeDecoration";
 import { useOrgBrand, usePreviewTheme } from "@/lib/branding";
 
@@ -513,6 +514,7 @@ export default function Layout({ children, currentPageName }) {
           </div>
         </header>
 
+        <MaintenanceBanner user={currentUser} />
         <AnnouncementBanner userId={currentUser?.id ?? currentUser?.user_id} />
 
         {/* CORS diagnostic banner — auto-detects misconfigured backend origin */}
