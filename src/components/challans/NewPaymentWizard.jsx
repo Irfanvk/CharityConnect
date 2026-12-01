@@ -78,6 +78,7 @@ export default function NewPaymentWizard({
   open, onOpenChange, currentUser, ownMember, onOwnSubmit, onPayLater, onRecorded,
   presetMember = null, // opened from a member (Members, Unfinished): starts at "What for?"
 }) {
+  const paused = useSavingPaused(); // maintenance mode: used by the steps below, so first
   const { toast } = useToast();
   const settings = usePublicSettings();
   const maxUploadMb = Number(settings.proof_max_upload_mb) || 5;
@@ -566,7 +567,6 @@ export default function NewPaymentWizard({
   };
 
   const order = ["who", "what", kind === "monthly" ? "months" : "campaign", "how", "details", "review"];
-  const paused = useSavingPaused();
   const progress = step === "sentHow" || step === "ownCash" ? 3 : step === "pick" ? 0 : Math.max(order.indexOf(step), 0);
 
   return (

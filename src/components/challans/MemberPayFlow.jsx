@@ -46,6 +46,7 @@ function Big({ icon: Icon, title, sub, onClick, tone = "bg-emerald-50 text-emera
 }
 
 export default function MemberPayFlow({ open, onOpenChange, myMember, user, resume = null, openPayments = [], onDone, startCampaign = null }) {
+  const paused = useSavingPaused(); // maintenance mode: used by the steps below, so first
   const { toast } = useToast();
   const L = useT();
   const { t } = L;
@@ -316,7 +317,6 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
     ),
   };
 
-  const paused = useSavingPaused();
   const title = useMemo(() => (step === "done" ? t("Payment sent") : t("Pay")), [step, t]);
 
   return (
