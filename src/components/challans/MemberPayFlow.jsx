@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { SavingPausedNote, useSavingPaused } from "@/components/branding/MaintenanceBanner";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft, Banknote, Camera, CalendarDays, CheckCircle2, ChevronRight, Globe2, HandCoins, Heart, Landmark,
@@ -277,7 +278,7 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
           <p className="mt-1 text-2xl font-bold">{inr(estimate)}</p>
         </div>
         <p className="text-sm text-slate-600 dark:text-slate-300">{t("You get a payment number. Then pay exactly this amount and add the screenshot.")}</p>
-        <Button className="h-12 w-full bg-emerald-600 text-base hover:bg-emerald-700" disabled={busy} onClick={make}>
+        <Button className="h-12 w-full bg-emerald-600 text-base hover:bg-emerald-700" disabled={busy || paused} onClick={make}>
           {busy && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}{t("Yes, continue")}
         </Button>
       </div>
@@ -289,7 +290,7 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
         <PayInstructions payment={payment} method={method} />
         <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden"
           onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
-        <Button className="h-14 w-full gap-2 bg-emerald-600 text-lg hover:bg-emerald-700" disabled={busy} onClick={() => fileRef.current?.click()}>
+        <Button className="h-14 w-full gap-2 bg-emerald-600 text-lg hover:bg-emerald-700" disabled={busy || paused} onClick={() => fileRef.current?.click()}>
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}{t("I've paid: add the screenshot")}
         </Button>
         {!isIOSDevice() && (
@@ -315,6 +316,7 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
     ),
   };
 
+  const paused = useSavingPaused();
   const title = useMemo(() => (step === "done" ? t("Payment sent") : t("Pay")), [step, t]);
 
   return (
@@ -329,6 +331,7 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
           </DialogTitle>
           <DialogDescription className="sr-only">{t("Pay step by step")}</DialogDescription>
         </DialogHeader>
+        <SavingPausedNote />
         {screens[step]}
       </DialogContent>
     </Dialog>

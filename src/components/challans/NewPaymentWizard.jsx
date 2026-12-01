@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { SavingPausedNote, useSavingPaused } from "@/components/branding/MaintenanceBanner";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft, Camera, CheckCircle2, ChevronRight, FileCheck2, HandCoins, Heart,
@@ -538,7 +539,7 @@ export default function NewPaymentWizard({
           {kind === "monthly" && months.length > 1 && <p className="text-sm">Saved together as one payment.</p>}
         </div>
         <p className="text-sm text-amber-700">Another admin will check and approve it.</p>
-        <Button className="h-12 w-full bg-emerald-600 text-base hover:bg-emerald-700" disabled={saving} onClick={own ? saveOwn : save}>
+        <Button className="h-12 w-full bg-emerald-600 text-base hover:bg-emerald-700" disabled={saving || paused} onClick={own ? saveOwn : save}>
           {saving && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}{own ? "Yes, send it" : "Yes, save"}
         </Button>
       </div>
@@ -565,6 +566,7 @@ export default function NewPaymentWizard({
   };
 
   const order = ["who", "what", kind === "monthly" ? "months" : "campaign", "how", "details", "review"];
+  const paused = useSavingPaused();
   const progress = step === "sentHow" || step === "ownCash" ? 3 : step === "pick" ? 0 : Math.max(order.indexOf(step), 0);
 
   return (
@@ -593,6 +595,7 @@ export default function NewPaymentWizard({
             </p>
           )}
         </DialogHeader>
+        <SavingPausedNote />
         {screens[step]}
       </DialogContent>
     </Dialog>

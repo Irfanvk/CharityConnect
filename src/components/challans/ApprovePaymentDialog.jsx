@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { SavingPausedNote, useSavingPaused } from "@/components/branding/MaintenanceBanner";
 import { AlertTriangle, ExternalLink, Loader2, ShieldCheck } from "lucide-react";
 import { charityClient } from "@/api/charityClient";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,7 @@ export function toApprovalPayment(item) {
 
 export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved, onFailed, onSubmitted, onUndone }) {
   const { toast } = useToast();
+  const paused = useSavingPaused();
   const open = Boolean(payment);
   const [receivedOn, setReceivedOn] = useState(currentBusinessDate());
   const [method, setMethod] = useState("upi");
@@ -165,6 +167,7 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
           <DialogTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-emerald-600" />Approve payment</DialogTitle>
           <DialogDescription>Check the money in the bank (statement or bank app), then fill in what you see.</DialogDescription>
         </DialogHeader>
+        <SavingPausedNote />
 
         <div className="rounded-lg border bg-slate-50 p-3 text-sm dark:bg-slate-900">
           <div className="flex items-start justify-between gap-3">
@@ -260,7 +263,7 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
 
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button type="button" onClick={approve} disabled={busy || !ready} className="bg-emerald-600 hover:bg-emerald-700">
+          <Button type="button" onClick={approve} disabled={busy || !ready || paused} className="bg-emerald-600 hover:bg-emerald-700">
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Approve
           </Button>
         </div>

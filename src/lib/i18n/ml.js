@@ -559,6 +559,14 @@ const ml = {
   "Opens like an app from your home screen, and you get payment and request notifications.": "ഹോം സ്ക്രീനിൽ നിന്ന് ആപ്പ് പോലെ തുറക്കും; പേയ്മെന്റ്, അപേക്ഷ അറിയിപ്പുകളും ലഭിക്കും.",
   "I've already installed it": "ഇതിനകം ഇൻസ്റ്റാൾ ചെയ്തു",
   "Record money received, check proofs and approve payments": "ലഭിച്ച പണം രേഖപ്പെടുത്തുക, തെളിവുകൾ പരിശോധിക്കുക, പേയ്മെന്റുകൾ അംഗീകരിക്കുക",
+  // Maintenance mode
+  "The app is being updated. You can look around, but saving is paused for a few minutes.": "ആപ്പ് അപ്ഡേറ്റ് ചെയ്യുകയാണ്. നിങ്ങൾക്ക് എല്ലാം കാണാം, പക്ഷേ കുറച്ച് മിനിറ്റത്തേക്ക് ഒന്നും സേവ് ചെയ്യാൻ കഴിയില്ല.",
+  "Please try again after {time}.": "{time} കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
+  "Please try again shortly.": "അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
+  "Maintenance mode is on.": "മെയിന്റനൻസ് മോഡ് ഓണാണ്.",
+  "An update is being installed; it turns off by itself when the update is done.": "അപ്ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുകയാണ്; അത് കഴിഞ്ഞാൽ തനിയെ ഓഫാകും.",
+  "Only superadmins can save. Everyone else can only look.": "സൂപ്പർഅഡ്മിൻമാർക്ക് മാത്രമേ സേവ് ചെയ്യാൻ കഴിയൂ. മറ്റുള്ളവർക്ക് കാണാൻ മാത്രം.",
+  "Turn it off": "ഓഫ് ചെയ്യുക",
 };
 
 export default ml;

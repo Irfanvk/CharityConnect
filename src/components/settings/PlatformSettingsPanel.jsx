@@ -29,6 +29,7 @@ import {
 } from "@/components/settings/SettingControls";
 
 const CATEGORY_ORDER = [
+  "Maintenance",
   "Security",
   "Payments",
   "Members & invites",

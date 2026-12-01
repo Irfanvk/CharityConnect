@@ -559,6 +559,14 @@ const kn = {
   "Opens like an app from your home screen, and you get payment and request notifications.": "ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಿಂದ ಆ್ಯಪ್‌ನಂತೆ ತೆರೆಯುತ್ತದೆ; ಪಾವತಿ ಮತ್ತು ವಿನಂತಿ ಸೂಚನೆಗಳು ಬರುತ್ತವೆ.",
   "I've already installed it": "ಈಗಾಗಲೇ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿದ್ದೇನೆ",
   "Record money received, check proofs and approve payments": "ಬಂದ ಹಣ ದಾಖಲಿಸಿ, ಪುರಾವೆ ಪರಿಶೀಲಿಸಿ, ಪಾವತಿ ಅನುಮೋದಿಸಿ",
+  // Maintenance mode
+  "The app is being updated. You can look around, but saving is paused for a few minutes.": "ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತಿದೆ. ನೀವು ಎಲ್ಲವನ್ನೂ ನೋಡಬಹುದು, ಆದರೆ ಕೆಲವು ನಿಮಿಷ ಏನನ್ನೂ ಉಳಿಸಲು ಆಗುವುದಿಲ್ಲ.",
+  "Please try again after {time}.": "{time} ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "Please try again shortly.": "ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "Maintenance mode is on.": "ನಿರ್ವಹಣಾ ಮೋಡ್ ಆನ್ ಆಗಿದೆ.",
+  "An update is being installed; it turns off by itself when the update is done.": "ಅಪ್‌ಡೇಟ್ ಹಾಕಲಾಗುತ್ತಿದೆ; ಮುಗಿದ ಮೇಲೆ ತಾನಾಗಿಯೇ ಆಫ್ ಆಗುತ್ತದೆ.",
+  "Only superadmins can save. Everyone else can only look.": "ಸೂಪರ್‌ಅಡ್ಮಿನ್‌ಗಳು ಮಾತ್ರ ಉಳಿಸಬಹುದು. ಉಳಿದವರು ನೋಡಬಹುದು ಮಾತ್ರ.",
+  "Turn it off": "ಆಫ್ ಮಾಡಿ",
 };
 
 export default kn;

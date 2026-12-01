@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { charityClient } from '@/api/charityClient';
 import { useAuth } from '@/lib/AuthContext';
+import MaintenanceBanner from '@/components/branding/MaintenanceBanner';
 import { APP_IMAGES, APP_PATHS } from '@/config/appPaths';
 import { useOrgBrand } from '@/lib/branding';
 import { Button } from '@/components/ui/button';
@@ -234,6 +235,9 @@ export default function Login() {
 
   return (
     <div className="relative min-h-screen overflow-hidden p-4 sm:p-6">
+      <div className="relative z-20 -mx-4 -mt-4 mb-4 sm:-mx-6 sm:-mt-6">
+        <MaintenanceBanner />
+      </div>
       <div
         className="absolute inset-0"
         style={{
