@@ -68,13 +68,33 @@ export default function ShareReceive() {
       else entries.push({ ...list[0], is_number_group: true, rows: list, challan_no: no });
     });
     const code = me?.member_code || me?.member_id || "";
-    return entries.map((e) => paymentFromEntry(e, { memberCode: code, userId: user?.id })).filter((p) => p && p.amount > 0);
+    const made = (e) => (e.is_number_group ? e.rows : [e]).map((r) => r.created_at).filter(Boolean).sort()[0] || "";
+    return entries
+      .map((e) => {
+        const p = paymentFromEntry(e, { memberCode: code, userId: user?.id });
+        return p && { ...p, madeAt: made(e) };
+      })
+      .filter((p) => p && p.amount > 0)
+      // Oldest first, as on My payments: by month (donations have none), then by when it was made.
+      .sort((a, b) => String(a.months[0] || "9999").localeCompare(String(b.months[0] || "9999"))
+        || String(a.madeAt).localeCompare(String(b.madeAt)));
   }, [rows, me, user?.id]);
 
   // The payment they were paying on this phone, if it is still open.
+  // Matched by ids, so a refresh of the list (e.g. coming back from the payment app) keeps the choice.
   const remembered = rememberedPayment(user?.id);
   const suggested = remembered ? open.find((p) => sameIds(p.ids, remembered.ids)) : null;
-  const target = chosen || suggested || (open.length === 1 ? open[0] : null);
+  const target = (chosen && open.find((p) => sameIds(p.ids, chosen.ids))) || suggested || (open.length === 1 ? open[0] : null);
+  const oldestKey = open.length > 1 ? open[0].ids.join("-") : null;
+  const madeOn = (p) => {
+    const d = p.madeAt ? new Date(p.madeAt) : null;
+    return d && !Number.isNaN(d.getTime())
+      ? t("Made on {date}", { date: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) })
+      : "";
+  };
+  const oldestTag = (p) => (p.ids.join("-") === oldestKey
+    ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{t("Oldest")}</span>
+    : null);
 
   const send = async () => {
     if (!target || !file) return;
@@ -138,8 +158,8 @@ export default function ShareReceive() {
               {target && (
                 <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-950/30">
                   <p className="text-sm text-emerald-800">{suggested && target === suggested ? t("The payment you were paying:") : t("Add it to this payment?")}</p>
-                  <p className="font-mono text-xs text-slate-600">{target.number}</p>
-                  <p className="text-base font-semibold">{describe(target)}</p>
+                  <p className="font-mono text-xs text-slate-600">{target.number}{madeOn(target) && ` · ${madeOn(target)}`}</p>
+                  <p className="text-base font-semibold">{describe(target)}{oldestTag(target)}</p>
                   <p className="text-xl font-bold">{inr(target.amount)}</p>
                   <p className="mt-1 text-xs text-slate-600">{t("Check the screenshot shows this amount.")}</p>
                   <Button className="mt-3 h-12 w-full gap-2 bg-emerald-600 text-base hover:bg-emerald-700" disabled={sending} onClick={send}>
@@ -150,12 +170,13 @@ export default function ShareReceive() {
               {open.length > 1 && (
                 <div className="space-y-2">
                   <p className="text-sm font-semibold text-slate-700">{target ? t("Or choose another payment:") : t("Which payment is this screenshot for?")}</p>
-                  {open.filter((p) => p !== target).map((p) => (
-                    <button key={p.ids.join("-")} type="button" onClick={() => setChosen(p)}
+                  {open.filter((p) => !target || !sameIds(p.ids, target.ids)).map((p) => (
+                    <button key={p.ids.join("-")} type="button" onClick={() => { setChosen(p); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                       className="flex w-full items-center justify-between gap-2 rounded-xl border-2 border-slate-200 bg-white p-3 text-left dark:border-slate-700 dark:bg-slate-900">
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">{describe(p)}</span>
+                        <span className="block text-sm font-semibold">{describe(p)}{oldestTag(p)}</span>
                         <span className="block font-mono text-xs text-slate-500">{p.number}</span>
+                        {madeOn(p) && <span className="block text-xs text-slate-500">{madeOn(p)}</span>}
                       </span>
                       <span className="flex shrink-0 items-center gap-1 font-bold"><Wallet className="h-4 w-4" />{inr(p.amount)}</span>
                     </button>
