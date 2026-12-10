@@ -15,7 +15,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body: payload.body || '',
     icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
+    badge: '/icons/badge-192.png',
     tag: payload.tag || 'charityhub-notification',
     data,
     renotify: false,
