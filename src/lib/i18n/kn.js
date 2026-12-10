@@ -238,6 +238,8 @@ const kn = {
   "Yes, add it here": "ಹೌದು, ಇಲ್ಲಿ ಸೇರಿಸಿ",
   "Or choose another payment:": "ಅಥವಾ ಬೇರೆ ಪಾವತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ:",
   "Which payment is this screenshot for?": "ಈ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಯಾವ ಪಾವತಿಗೆ?",
+  "Made on {date}": "{date} ರಂದು ಮಾಡಿದ್ದು",
+  "Oldest": "ಅತ್ಯಂತ ಹಳೆಯದು",
   "Cancel, don't add it": "ಬೇಡ, ಸೇರಿಸಬೇಡಿ",
   "Fingerprint sign-in is on for this phone": "ಈ ಫೋನ್‌ನಲ್ಲಿ ಬೆರಳಚ್ಚು ಸೈನ್-ಇನ್ ಆನ್ ಆಗಿದೆ",
   "Could not turn it on": "ಆನ್ ಮಾಡಲಾಗಲಿಲ್ಲ",
@@ -567,6 +569,13 @@ const kn = {
   "An update is being installed; it turns off by itself when the update is done.": "ಅಪ್‌ಡೇಟ್ ಹಾಕಲಾಗುತ್ತಿದೆ; ಮುಗಿದ ಮೇಲೆ ತಾನಾಗಿಯೇ ಆಫ್ ಆಗುತ್ತದೆ.",
   "Only superadmins can save. Everyone else can only look.": "ಸೂಪರ್‌ಅಡ್ಮಿನ್‌ಗಳು ಮಾತ್ರ ಉಳಿಸಬಹುದು. ಉಳಿದವರು ನೋಡಬಹುದು ಮಾತ್ರ.",
   "Turn it off": "ಆಫ್ ಮಾಡಿ",
+  "Your full mobile number *": "ನಿಮ್ಮ ಪೂರ್ಣ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *",
+  "Your email *": "ನಿಮ್ಮ ಇಮೇಲ್ *",
+  "Please enter your full mobile number.": "ನಿಮ್ಮ ಪೂರ್ಣ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.",
+  "Please enter the email the committee has for you.": "ಸಮಿತಿಯ ಬಳಿ ಇರುವ ನಿಮ್ಮ ಇಮೇಲ್ ಅನ್ನು ನಮೂದಿಸಿ.",
+  "That is not the mobile number the committee has for you (it ends in {last4}). Type the whole number with the country code.": "ಇದು ಸಮಿತಿಯ ಬಳಿ ಇರುವ ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಲ್ಲ (ಅದು {last4} ನಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುತ್ತದೆ). ದೇಶದ ಕೋಡ್ ಸಹಿತ ಪೂರ್ಣ ಸಂಖ್ಯೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ.",
+  "To confirm it's you, type your whole mobile number with the country code. The committee has the number {hint}.": "ಇದು ನೀವೇ ಎಂದು ಖಚಿತಪಡಿಸಲು, ದೇಶದ ಕೋಡ್ ಸಹಿತ ನಿಮ್ಮ ಪೂರ್ಣ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ. ಸಮಿತಿಯ ಬಳಿ ಇರುವ ಸಂಖ್ಯೆ: {hint}.",
+  "To confirm it's you: type the email the committee has ({hint}).": "ಇದು ನೀವೇ ಎಂದು ಖಚಿತಪಡಿಸಲು: ಸಮಿತಿಯ ಬಳಿ ಇರುವ ಇಮೇಲ್ ಅನ್ನು ಟೈಪ್ ಮಾಡಿ ({hint}).",
 };
 
 export default kn;

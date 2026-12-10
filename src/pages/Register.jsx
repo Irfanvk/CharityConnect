@@ -33,12 +33,15 @@ export default function Register() {
     city: '',
     country: '',
     monthly_amount: '',  // a new member types it (no pre-filled amount); an admin confirms it
-    verify: '',  // existing member: last 4 digits of the mobile on record (or the email on record)
+    verify: '',  // existing member: their full mobile, matching the one on record (or the email on record)
   });
   // From the invite check: new member -> the invite's email/mobile (filled in, locked);
   // existing member -> name, member ID, hidden contacts, which check, whether location is missing.
   const [preview, setPreview] = useState(null);
   const existing = preview?.registration_mode === 'existing_member' ? preview.member : null;
+  // An existing member confirms with their full mobile ('phone_last4' from an older server is asked the same way).
+  const checkPhone = Boolean(existing) && existing.check !== 'email';
+  const endsWith = (String(existing?.phone_hint || '').match(/(\d{4})\s*$/) || [])[1] || '';
   const lockedEmail = preview?.registration_mode === 'new_member' ? (preview.invite_email || '') : '';
   const lockedPhone = preview?.registration_mode === 'new_member' ? (preview.invite_phone || '') : '';
   const askLocation = !existing || existing.needs_location;
@@ -273,11 +276,20 @@ export default function Register() {
     }
 
     if (existing && !String(formData.verify || '').trim()) {
-      setError(existing.check === 'phone_last4'
-        ? 'Please enter the last 4 digits of your mobile number.'
-        : 'Please enter the email the committee has for you.');
+      setError(checkPhone
+        ? t('Please enter your full mobile number.')
+        : t('Please enter the email the committee has for you.'));
       setLoading(false);
       return;
+    }
+    // The whole number, not only its end: at least 8 digits, ending like the number on record.
+    if (existing && checkPhone) {
+      const typed = String(formData.verify).replace(/\D/g, '');
+      if (typed.length < 8 || (endsWith && !typed.endsWith(endsWith))) {
+        setError(t('That is not the mobile number the committee has for you (it ends in {last4}). Type the whole number with the country code.', { last4: endsWith || '…' }));
+        setLoading(false);
+        return;
+      }
     }
     if (askLocation && (!formData.country || !formData.city.trim())) {
       setError(t("Please choose the country you live in and enter your city."));
@@ -598,25 +610,25 @@ export default function Register() {
                 {existing ? (
                   <div className="space-y-2">
                     <Label htmlFor="verify" className="text-slate-800 dark:text-slate-100">
-                      {existing.check === 'phone_last4' ? 'Last 4 digits of your mobile *' : 'Your email *'}
+                      {checkPhone ? t('Your full mobile number *') : t('Your email *')}
                     </Label>
                     <Input
                       id="verify"
                       value={formData.verify}
                       onChange={(e) => setFormData({
                         ...formData,
-                        verify: existing.check === 'phone_last4' ? e.target.value.replace(/\D/g, '').slice(0, 4) : e.target.value,
+                        verify: checkPhone ? e.target.value.replace(/[^\d+\s-]/g, '').slice(0, 22) : e.target.value,
                       })}
-                      inputMode={existing.check === 'phone_last4' ? 'numeric' : 'email'}
-                      type={existing.check === 'phone_last4' ? 'text' : 'email'}
-                      placeholder={existing.check === 'phone_last4' ? '4567' : 'name@example.com'}
+                      inputMode={checkPhone ? 'tel' : 'email'}
+                      type={checkPhone ? 'tel' : 'email'}
+                      placeholder={checkPhone ? '+971 50 123 4567' : 'name@example.com'}
                       autoComplete="off"
                       required
                     />
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {existing.check === 'phone_last4'
-                        ? `To confirm it's you: the mobile the committee has is ${existing.phone_hint}.`
-                        : `To confirm it's you: type the email the committee has (${existing.email_hint}).`}
+                      {checkPhone
+                        ? t("To confirm it's you, type your whole mobile number with the country code. The committee has the number {hint}.", { hint: existing.phone_hint })
+                        : t("To confirm it's you: type the email the committee has ({hint}).", { hint: existing.email_hint })}
                     </p>
                   </div>
                 ) : (
