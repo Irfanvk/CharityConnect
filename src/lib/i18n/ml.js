@@ -238,6 +238,8 @@ const ml = {
   "Yes, add it here": "അതെ, ഇവിടെ ചേർക്കുക",
   "Or choose another payment:": "അല്ലെങ്കിൽ മറ്റൊരു പണമടയ്ക്കൽ തിരഞ്ഞെടുക്കുക:",
   "Which payment is this screenshot for?": "ഈ സ്ക്രീൻഷോട്ട് ഏത് പണമടയ്ക്കലിനുള്ളതാണ്?",
+  "Made on {date}": "{date}-ന് ഉണ്ടാക്കിയത്",
+  "Oldest": "ഏറ്റവും പഴയത്",
   "Cancel, don't add it": "വേണ്ട, ചേർക്കരുത്",
   "Fingerprint sign-in is on for this phone": "ഈ ഫോണിൽ വിരലടയാള സൈൻ-ഇൻ ഓൺ ആയി",
   "Could not turn it on": "ഓൺ ചെയ്യാനായില്ല",
@@ -567,6 +569,13 @@ const ml = {
   "An update is being installed; it turns off by itself when the update is done.": "അപ്ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുകയാണ്; അത് കഴിഞ്ഞാൽ തനിയെ ഓഫാകും.",
   "Only superadmins can save. Everyone else can only look.": "സൂപ്പർഅഡ്മിൻമാർക്ക് മാത്രമേ സേവ് ചെയ്യാൻ കഴിയൂ. മറ്റുള്ളവർക്ക് കാണാൻ മാത്രം.",
   "Turn it off": "ഓഫ് ചെയ്യുക",
+  "Your full mobile number *": "നിങ്ങളുടെ മുഴുവൻ മൊബൈൽ നമ്പർ *",
+  "Your email *": "നിങ്ങളുടെ ഇമെയിൽ *",
+  "Please enter your full mobile number.": "നിങ്ങളുടെ മുഴുവൻ മൊബൈൽ നമ്പർ നൽകുക.",
+  "Please enter the email the committee has for you.": "കമ്മിറ്റിയുടെ പക്കലുള്ള നിങ്ങളുടെ ഇമെയിൽ നൽകുക.",
+  "That is not the mobile number the committee has for you (it ends in {last4}). Type the whole number with the country code.": "ഇത് കമ്മിറ്റിയുടെ പക്കലുള്ള നിങ്ങളുടെ മൊബൈൽ നമ്പറല്ല (അത് {last4}-ൽ അവസാനിക്കുന്നു). രാജ്യ കോഡ് ഉൾപ്പെടെ മുഴുവൻ നമ്പറും ടൈപ്പ് ചെയ്യുക.",
+  "To confirm it's you, type your whole mobile number with the country code. The committee has the number {hint}.": "ഇത് നിങ്ങളാണെന്ന് ഉറപ്പാക്കാൻ, രാജ്യ കോഡ് ഉൾപ്പെടെ നിങ്ങളുടെ മുഴുവൻ മൊബൈൽ നമ്പർ ടൈപ്പ് ചെയ്യുക. കമ്മിറ്റിയുടെ പക്കലുള്ള നമ്പർ: {hint}.",
+  "To confirm it's you: type the email the committee has ({hint}).": "ഇത് നിങ്ങളാണെന്ന് ഉറപ്പാക്കാൻ: കമ്മിറ്റിയുടെ പക്കലുള്ള ഇമെയിൽ ടൈപ്പ് ചെയ്യുക ({hint}).",
 };
 
 export default ml;

@@ -735,7 +735,7 @@ export default function Settings() {
                   <p className="text-xs">
                     {inviteMatch.member.has_account
                       ? 'They already have a login. They should log in (or use Forgot password); an invite is not needed.'
-                      : 'They will join as this member: they only choose a username and password and confirm the last 4 digits of their mobile.'}
+                      : 'They will join as this member: they only choose a username and password and confirm their full mobile number.'}
                   </p>
                 </div>
               ) : (
