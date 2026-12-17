@@ -21,7 +21,7 @@ import { formatMonth } from "@/lib/challanStatus";
  * for another payment is shown and needs "approve anyway".
  *
  * payment = { kind: "single" | "bulk", id, bulkGroupId, number, memberLabel, what, amount,
- *             duplicateNote, method, reference, receivedOn }
+ *             duplicateNote, method, reference, readUtr (UTR read from the screenshot), receivedOn }
  */
 
 const METHODS = [["upi", "UPI"], ["bank_transfer", "Bank transfer"], ["cash", "Cash"], ["cheque", "Cheque"], ["other", "Other (e.g. exchange house)"]];
@@ -55,6 +55,7 @@ export function toApprovalPayment(item) {
     duplicateNote: item.proof_duplicate_of || null,
     method: item.payment_method || null,
     reference: item.transaction_ref || "",
+    readUtr: item.proof_utr || null, // read from the screenshot by the server (a hint)
     receivedOn: item.received_on || null,
     // approved before and moved back for checking: why, and by whom
     movedBack: item.reversed_at ? { reason: item.reversal_reason || "", by: item.reversed_by_name || "" } : null,
@@ -82,7 +83,7 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
     if (!payment) return;
     setReceivedOn(payment.receivedOn || currentBusinessDate());
     setMethod(METHODS.some(([v]) => v === payment.method) ? payment.method : "upi");
-    setReference(payment.reference || "");
+    setReference(payment.reference || payment.readUtr || "");
     setCheckedHow("");
     setAmount(String(payment.amount ?? ""));
     setNote("");
@@ -217,6 +218,9 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
             <Input id="ap-ref" value={reference} maxLength={100}
               onChange={(e) => { setReference(e.target.value); setDuplicate(null); setConfirmDuplicate(false); }}
               placeholder="e.g. 431245678901" />
+            {!payment?.reference && payment?.readUtr && reference.trim() === payment.readUtr && (
+              <p className="text-xs text-slate-500">Read from the member's screenshot. Check it matches the proof.</p>
+            )}
             {refMissing && (
               <div className="space-y-1.5 rounded-lg border border-slate-200 p-2 dark:border-slate-700">
                 <p className="text-xs font-medium text-slate-700 dark:text-slate-300">No reference? How did you check the money came in? *</p>
