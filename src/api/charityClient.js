@@ -923,6 +923,14 @@ const charityClient = {
     // Payments members started without proof (admins: open 48+ hours by default).
     unfinished: async (query = {}) => apiFetch(API_PATHS.challans.unfinished, { method: 'GET' }, query),
     movedBack: async () => apiFetch(API_PATHS.challans.movedBack, { method: 'GET' }),
+    // Was this bank reference used for another payment? (approve screen, before approving)
+    referenceCheck: async ({ ref, challanId, bulkGroupId }) => apiFetch(API_PATHS.challans.referenceCheck, { method: 'GET' },
+      { ref, ...(bulkGroupId ? { bulk_group_id: bulkGroupId } : { challan_id: challanId }) }),
+    /** Member back from the UPI app: it did not go through (with the reason) or is pending. Only logged. */
+    payAttempt: async ({ challanIds, outcome, reason, note, app }) => apiFetch(API_PATHS.challans.payAttempt, {
+      method: 'POST',
+      body: JSON.stringify({ challan_ids: challanIds, outcome, reason: reason || undefined, note: note || undefined, app: app || undefined }),
+    }),
     /** Join several "not paid yet" months of one member into one payment number. */
     join: async (challanIds) => apiFetch(API_PATHS.challans.join, { method: 'POST', body: JSON.stringify({ challan_ids: challanIds }) }),
     cancelMany: async (challanIds, reason) => apiFetch(API_PATHS.challans.cancelMany, { method: 'POST', body: JSON.stringify({ challan_ids: challanIds, reason: reason || undefined }) }),

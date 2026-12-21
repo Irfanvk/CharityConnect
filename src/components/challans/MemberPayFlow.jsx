@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SavingPausedNote, useSavingPaused } from "@/components/branding/MaintenanceBanner";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowLeft, Banknote, Camera, CalendarDays, CheckCircle2, ChevronRight, Globe2, HandCoins, Heart, Landmark,
-  Loader2, Share2, Smartphone,
+  AlertTriangle, ArrowLeft, Banknote, Camera, CalendarDays, CheckCircle2, ChevronRight, Clock, Globe2, HandCoins, Heart,
+  HelpCircle, Landmark, Loader2, Share2, Smartphone, XCircle,
 } from "lucide-react";
 import { charityClient } from "@/api/charityClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { usePublicSettings } from "@/lib/usePublicSettings";
@@ -26,10 +27,26 @@ import { emitNotificationsChanged } from "@/lib/notificationState";
  *   -> the payment is made on the server (its number, months and amount)
  *   -> pay: UPI with amount + note filled in, or bank details to copy
  *   -> add the screenshot (or share it from the payment app) -> sent, being checked.
+ * Back from the UPI app, it asks "Did the payment go through?": yes -> the screenshot;
+ * still pending -> wait, don't pay again; no -> why (logged in the payment's history, nothing
+ * marked paid) -> try again or pay another way. The UPI app tells a web app nothing, so this is
+ * the member's word; admins still check the bank.
  * resume = a payment already made (from My payments): starts at "how you pay".
  */
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+
+// Same codes as the server (challan_routes.PAY_ATTEMPT_REASONS).
+const NOT_PAID_REASONS = [
+  ["cancelled", "I cancelled it"],
+  ["failed", "The UPI app said it failed"],
+  ["balance", "Not enough balance"],
+  ["declined", "The app declined or blocked it"],
+  ["limit", "Over my daily limit"],
+  ["no_app", "The UPI app did not open"],
+  ["other", "Something else"],
+];
+const AWAY_MS = 1500; // shorter than this away from the app = the UPI app never really opened
 
 function Big({ icon: Icon, title, sub, onClick, tone = "bg-emerald-50 text-emerald-700" }) {
   return (
@@ -65,16 +82,27 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
   const [method, setMethod] = useState(null);
   const [payment, setPayment] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
+  const [reasonNote, setReasonNote] = useState("");
+  const [attemptSaved, setAttemptSaved] = useState(true);
+  const launch = useRef(null); // { app, at, away } after a UPI app button was tapped
 
   useEffect(() => {
     if (!open) return;
     setHistory([]); setMonths([]); setCampaign(null); setDonation(""); setMethod(null); setBusy(false);
+    setReason(""); setReasonNote(""); launch.current = null;
     if (resume) { setPayment(resume); setKind(resume.type); setStep("how"); }
     else if (startCampaign) { setPayment(null); setKind("donation"); setCampaign(startCampaign); setStep("campaign"); }
     else { setPayment(null); setKind("monthly"); setStep("what"); }
   }, [open, resume, startCampaign]);
 
   const go = (next) => { setHistory((h) => [...h, step]); setStep(next); };
+  /** Go back to an earlier screen (e.g. "pay" after "not paid"), dropping what came after it. */
+  const backTo = (name) => {
+    const i = history.lastIndexOf(name);
+    setHistory(i >= 0 ? history.slice(0, i) : history);
+    setStep(name);
+  };
   const back = () => {
     if (!history.length) { onOpenChange(false); return; }
     setStep(history[history.length - 1]);
@@ -129,6 +157,47 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
   useEffect(() => {
     if (step === "pay" && payment) rememberPayment({ ...payment, userId: user?.id, method });
   }, [step, payment, user?.id, method]);
+
+  // Back from the UPI app (the page was hidden, then shown again): ask how it went.
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  useEffect(() => {
+    if (!open) return undefined;
+    const onVisible = () => {
+      const l = launch.current;
+      if (!l) return;
+      if (document.visibilityState === "hidden") { l.away = Date.now(); return; }
+      if (l.away && Date.now() - l.away >= AWAY_MS && stepRef.current === "pay") {
+        launch.current = { ...l, away: null };
+        setReason(""); setReasonNote("");
+        go("check");
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, step, history]);
+
+  const openedApp = (app) => { launch.current = { app, at: Date.now(), away: null }; };
+
+  const saveAttempt = async (outcome) => {
+    if (!payment) return;
+    setBusy(true);
+    let saved = true;
+    try {
+      await charityClient.challans.payAttempt({
+        challanIds: payment.ids, outcome, reason: outcome === "not_paid" ? reason : undefined,
+        note: outcome === "not_paid" ? reasonNote.trim() : undefined, app: launch.current?.app,
+      });
+    } catch {
+      saved = false; // the member still gets the right message; only the note in the history is missing
+    } finally {
+      setBusy(false);
+    }
+    setAttemptSaved(saved);
+    go(outcome === "pending" ? "pending" : "notpaid");
+  };
+  const reasonText = (code) => t(NOT_PAID_REASONS.find(([c]) => c === code)?.[1] || "");
 
   const pickFile = async (file) => {
     if (!file || !payment) return;
@@ -288,9 +357,7 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
     pay: payment && (
       <div className="space-y-4">
         <p className="text-lg font-semibold">{method === "upi" ? t("Pay with UPI") : method === "abroad" ? t("Pay from abroad") : t("Pay by bank transfer")}</p>
-        <PayInstructions payment={payment} method={method} />
-        <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden"
-          onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <PayInstructions payment={payment} method={method} onOpenApp={openedApp} />
         <Button className="h-14 w-full gap-2 bg-emerald-600 text-lg hover:bg-emerald-700" disabled={busy || paused} onClick={() => fileRef.current?.click()}>
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}{t("I've paid: add the screenshot")}
         </Button>
@@ -300,7 +367,96 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
             {t("Or, in your payment app, tap Share on the receipt and choose this app. It will ask you to confirm it is for {number}.", { number: payment.number })}
           </p>
         )}
+        {method === "upi" && (
+          <button type="button" onClick={() => { setReason(""); setReasonNote(""); go("why"); }}
+            className="flex items-center gap-1.5 text-sm font-medium text-rose-700 underline-offset-2 hover:underline dark:text-rose-300">
+            <HelpCircle className="h-4 w-4" />{t("The payment did not go through")}
+          </button>
+        )}
         <p className="text-xs text-slate-500">{t("Not paying now? It stays in My payments as {number}; open it there to pay later.", { number: payment.number })}</p>
+      </div>
+    ),
+
+    check: payment && (
+      <div className="space-y-3">
+        <p className="text-lg font-semibold">{t("Did the payment go through?")}</p>
+        <p className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800"><b>{whatText}</b> · {inr(payment.amount)} · <span className="font-mono">{payment.number}</span></p>
+        <Big icon={CheckCircle2} title={t("Yes, it's paid")} sub={t("Add the screenshot of the success screen")}
+          onClick={() => fileRef.current?.click()} />
+        <Big icon={Clock} tone="bg-amber-50 text-amber-700" title={t("It says pending or processing")}
+          onClick={() => saveAttempt("pending")} />
+        <Big icon={XCircle} tone="bg-rose-50 text-rose-700" title={t("No, it did not go through")}
+          onClick={() => go("why")} />
+        <button type="button" onClick={() => backTo("pay")} className="w-full py-1 text-center text-sm text-slate-500 hover:underline">
+          {t("I haven't paid yet")}
+        </button>
+        {busy && <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />}
+      </div>
+    ),
+
+    why: payment && (
+      <div className="space-y-3">
+        <p className="text-lg font-semibold">{t("What happened?")}</p>
+        <div role="radiogroup" aria-label={t("What happened?")} className="space-y-2">
+          {NOT_PAID_REASONS.map(([code, text]) => (
+            <button key={code} type="button" role="radio" aria-checked={reason === code} onClick={() => setReason(code)}
+              className={`w-full rounded-xl border-2 p-3 text-left text-base font-medium ${reason === code ? "border-rose-500 bg-rose-50 dark:bg-rose-950/30" : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"}`}>
+              {t(text)}
+            </button>
+          ))}
+        </div>
+        {reason && (
+          <div className="space-y-1">
+            <Label htmlFor="pay-why-note">{reason === "other" ? t("What happened? (needed)") : t("Anything to add? (optional)")}</Label>
+            <Textarea id="pay-why-note" rows={2} maxLength={200} value={reasonNote} onChange={(e) => setReasonNote(e.target.value)}
+              placeholder={t("For example, the message the UPI app showed")} />
+          </div>
+        )}
+        <Button className="h-12 w-full text-base" variant="destructive"
+          disabled={busy || !reason || (reason === "other" && !reasonNote.trim())} onClick={() => saveAttempt("not_paid")}>
+          {busy && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}{t("Save: not paid")}
+        </Button>
+      </div>
+    ),
+
+    notpaid: payment && (
+      <div className="space-y-4">
+        <div className="text-center">
+          <XCircle className="mx-auto h-14 w-14 text-rose-600" />
+          <p className="mt-2 text-lg font-semibold">{t("No payment was made")}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{t("Reason: {reason}", { reason: [reasonText(reason), reasonNote.trim()].filter(Boolean).join(" · ") })}</p>
+        </div>
+        <p className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
+          {t("Nothing is saved as paid. {number} ({amount}) is still waiting in My payments.", { number: payment.number, amount: inr(payment.amount) })}
+          {!attemptSaved && <span className="mt-1 block text-xs text-slate-500">{t("(This could not be noted in the payment's history, but nothing else is affected.)")}</span>}
+        </p>
+        <p className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          {t("If money did leave your account anyway, do not pay again. Add the screenshot from your UPI app's history, or tell an admin.")}
+        </p>
+        <Button className="h-12 w-full bg-emerald-600 text-base hover:bg-emerald-700" onClick={() => backTo("pay")}>{t("Try again")}</Button>
+        <Button variant="outline" className="h-12 w-full text-base" onClick={() => go("how")}>{t("Pay another way")}</Button>
+        <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>{t("Close")}</Button>
+      </div>
+    ),
+
+    pending: payment && (
+      <div className="space-y-4">
+        <div className="text-center">
+          <Clock className="mx-auto h-14 w-14 text-amber-600" />
+          <p className="mt-2 text-lg font-semibold">{t("Wait: do not pay again")}</p>
+        </div>
+        <p className="rounded-xl bg-amber-50 p-3 text-base text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+          {t("A pending UPI payment usually finishes on its own. Look at your UPI app's history in a few minutes.")}
+        </p>
+        <ul className="space-y-1 text-sm text-slate-700 dark:text-slate-200">
+          <li>✓ {t("Shows Success: add the screenshot here (or later in My payments → {number}).", { number: payment.number })}</li>
+          <li>✗ {t("Shows Failed: open {number} in My payments and pay again.", { number: payment.number })}</li>
+        </ul>
+        <Button className="h-12 w-full bg-emerald-600 text-base hover:bg-emerald-700" disabled={busy || paused} onClick={() => fileRef.current?.click()}>
+          {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Camera className="mr-2 h-5 w-5" />}{t("It shows Success: add the screenshot")}
+        </Button>
+        <Button variant="outline" className="h-12 w-full text-base" onClick={() => onOpenChange(false)}>{t("Close")}</Button>
       </div>
     ),
 
@@ -317,14 +473,14 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
     ),
   };
 
-  const title = useMemo(() => (step === "done" ? t("Payment sent") : t("Pay")), [step, t]);
+  const title = useMemo(() => (step === "done" ? t("Payment sent") : step === "notpaid" ? t("Not paid") : t("Pay")), [step, t]);
 
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
       <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {step !== "done" && history.length > 0 && step !== "pay" && (
+            {history.length > 0 && !["done", "pay", "notpaid", "pending"].includes(step) && (
               <button type="button" onClick={back} aria-label={t("Back")} className="-ml-1 rounded-full p-1 hover:bg-slate-100 dark:hover:bg-slate-800"><ArrowLeft className="h-5 w-5" /></button>
             )}
             {step === "pay" ? <Banknote className="h-5 w-5 text-emerald-600" /> : null}{title}
@@ -332,6 +488,8 @@ export default function MemberPayFlow({ open, onOpenChange, myMember, user, resu
           <DialogDescription className="sr-only">{t("Pay step by step")}</DialogDescription>
         </DialogHeader>
         <SavingPausedNote />
+        <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden"
+          onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
         {screens[step]}
       </DialogContent>
     </Dialog>

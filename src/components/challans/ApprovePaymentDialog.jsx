@@ -20,8 +20,18 @@ import { formatMonth } from "@/lib/challanStatus";
  * optional bank record (screenshot or PDF of the statement line). A reference already used
  * for another payment is shown and needs "approve anyway".
  *
+ * A proof warning ("Same proof file / Same UTR as ...") is always shown at the top: it comes with
+ * the list item or, when the list did not carry it, with the proof link. The server approves such a
+ * payment only when told the approver was shown it (seen_proof_warning) and logs what was shown;
+ * what to do about it is up to the approver.
+ *
+ * The member's screenshot is shown next to the form (above it on phones), and the UTR, date and
+ * amount the server read from it are filled in (marked "from the screenshot"; the admin checks
+ * them against the bank and can change them).
+ *
  * payment = { kind: "single" | "bulk", id, bulkGroupId, number, memberLabel, what, amount,
- *             duplicateNote, method, reference, readUtr (UTR read from the screenshot), receivedOn }
+ *             duplicateNote, method, reference, receivedOn,
+ *             readUtr, readDate, readAmount (read from the screenshot by the server) }
  */
 
 const METHODS = [["upi", "UPI"], ["bank_transfer", "Bank transfer"], ["cash", "Cash"], ["cheque", "Cheque"], ["other", "Other (e.g. exchange house)"]];
@@ -55,7 +65,9 @@ export function toApprovalPayment(item) {
     duplicateNote: item.proof_duplicate_of || null,
     method: item.payment_method || null,
     reference: item.transaction_ref || "",
-    readUtr: item.proof_utr || null, // read from the screenshot by the server (a hint)
+    readUtr: item.proof_utr || null, // read from the screenshot by the server (hints)
+    readDate: item.proof_paid_on || null,
+    readAmount: item.proof_amount != null && Number(item.proof_amount) > 0 ? Number(item.proof_amount) : null,
     receivedOn: item.received_on || null,
     // approved before and moved back for checking: why, and by whom
     movedBack: item.reversed_at ? { reason: item.reversal_reason || "", by: item.reversed_by_name || "" } : null,
@@ -78,14 +90,20 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
   const busy = false; // the approval itself runs after the Undo time (lib/undoable)
   const [opening, setOpening] = useState(false);
+  const [proof, setProof] = useState({ state: "none", url: "", warning: null }); // loading | ready | failed | missing | none
+
+  // What the server read from the screenshot, when it can be used as is
+  const today = currentBusinessDate();
+  const readDate = payment?.readDate && payment.readDate <= today ? payment.readDate : null;
+  const readAmount = payment?.readAmount ?? null;
 
   useEffect(() => {
     if (!payment) return;
-    setReceivedOn(payment.receivedOn || currentBusinessDate());
+    setReceivedOn(payment.receivedOn || readDate || currentBusinessDate());
     setMethod(METHODS.some(([v]) => v === payment.method) ? payment.method : "upi");
     setReference(payment.reference || payment.readUtr || "");
     setCheckedHow("");
-    setAmount(String(payment.amount ?? ""));
+    setAmount(String(payment.movedBack || readAmount == null ? payment.amount ?? "" : readAmount));
     setNote("");
     setRecord(null);
     setRecordError("");
@@ -93,6 +111,35 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
     setConfirmDuplicate(false);
   }, [payment]);
 
+  // Load the member's proof to show it in the window (a short-lived private link)
+  useEffect(() => {
+    if (!payment) return undefined;
+    let live = true;
+    setProof({ state: "loading", url: "", warning: null });
+    charityClient.files.proofLink(payment.kind === "bulk" ? { bulkGroupId: payment.bulkGroupId } : { challanId: payment.id })
+      .then((link) => {
+        if (live) setProof({ state: link?.url ? "ready" : "missing", url: link?.url || "", warning: link?.proof_warning || null });
+      })
+      .catch((e) => { if (live) setProof({ state: e?.status === 404 ? "missing" : "failed", url: "", warning: null }); });
+    return () => { live = false; };
+  }, [payment]);
+
+  // Reference used for another payment? Checked while the form is open, so "approve anyway" shows
+  // before approving (the approval itself runs after the window closes). Older servers: no check here.
+  useEffect(() => {
+    const ref = reference.trim();
+    if (!payment || !ref || !NEEDS_REF.includes(method)) { setDuplicate(null); return undefined; }
+    let live = true;
+    const timer = setTimeout(() => {
+      charityClient.challans.referenceCheck({ ref, challanId: payment.id, bulkGroupId: payment.kind === "bulk" ? payment.bulkGroupId : null })
+        .then((r) => { if (live) setDuplicate(r?.duplicate_of || null); })
+        .catch(() => {});
+    }, 500);
+    return () => { live = false; clearTimeout(timer); };
+  }, [payment, reference, method]);
+
+  // Shown to whoever approves; the server is told it was shown (and logs it)
+  const warning = payment?.duplicateNote || proof.warning || null;
   const due = Number(payment?.amount || 0);
   const received = amount === "" ? NaN : Number(amount);
   const amountDiffers = Number.isFinite(received) && Math.abs(received - due) > 0.5;
@@ -103,6 +150,7 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
     && (!refMissing || checkedHow) && (!noteNeeded || note.trim()) && (!duplicate || confirmDuplicate);
 
   const viewProof = async () => {
+    if (proof.url) { window.open(proof.url, "_blank", "noopener,noreferrer"); return; }
     setOpening(true);
     try {
       const link = await charityClient.files.proofLink(payment.kind === "bulk" ? { bulkGroupId: payment.bulkGroupId } : { challanId: payment.id });
@@ -126,6 +174,7 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
       verification_note: [refMissing && checkedHow && checkedHow !== "Other" ? `No reference · ${checkedHow}` : "", note.trim()]
         .filter(Boolean).join(" · ") || undefined,
       confirm_duplicate_ref: confirmDuplicate || undefined,
+      seen_proof_warning: warning ? true : undefined,
     };
     const notes = note.trim() || undefined;
     onSubmitted?.(p);
@@ -151,9 +200,11 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
       onError: (e) => {
         const detail = e?.data?.detail;
         const usedFor = (Array.isArray(detail) ? detail[0]?.input?.duplicate_of : detail?.duplicate_of) || null;
-        const text = usedFor
+        const text = detail?.proof_warning
+          ? `Please look at this first: ${detail.proof_warning}. Open the payment again to approve it.`
+          : usedFor
           ? `This bank reference was already used for ${usedFor}. Open the payment again and tick "approve anyway" if one transfer covers both.`
-          : (typeof detail === "string" && detail) || (Array.isArray(detail) && detail[0]?.msg) || e?.message || "Please try again.";
+          : (typeof detail === "string" && detail) || (Array.isArray(detail) && detail[0]?.msg) || detail?.message || e?.message || "Please try again.";
         toast({ title: `Not approved: ${p.number || ""}`, description: text, variant: "destructive" });
         onFailed?.(p, e);
       },
@@ -163,12 +214,49 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
 
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
-      <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto">
+      <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto md:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-emerald-600" />Approve payment</DialogTitle>
           <DialogDescription>Check the money in the bank (statement or bank app), then fill in what you see.</DialogDescription>
         </DialogHeader>
         <SavingPausedNote />
+
+        {warning && (
+          <div role="alert" className="rounded-lg border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+            <p className="flex gap-2 font-semibold"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Check before approving: this proof was seen before</p>
+            <p className="mt-1">{warning}.</p>
+            <p className="mt-1 text-xs">Make sure this is a different payment in the bank. The decision is yours; your approval records that you saw this.</p>
+          </div>
+        )}
+
+        <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-start md:gap-5">
+        {/* The member's proof, beside the form (above it on phones). Tap to open full size. */}
+        <div className="rounded-lg border bg-slate-100 p-2 dark:bg-slate-900 md:sticky md:top-0">
+          {proof.state === "loading" && (
+            <p className="flex h-32 items-center justify-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Loading the member's proof…</p>
+          )}
+          {proof.state === "ready" && (
+            <button type="button" onClick={viewProof} title="Open full size" className="block w-full cursor-zoom-in">
+              <img src={proof.url} alt={`Member's proof for ${payment?.number || "this payment"}`}
+                className="mx-auto max-h-64 w-auto rounded object-contain md:max-h-[68vh]"
+                onError={() => setProof((p) => ({ ...p, state: "noimage" }))} />
+            </button>
+          )}
+          {proof.state === "missing" && <p className="py-6 text-center text-sm text-slate-500">No proof was uploaded for this payment.</p>}
+          {(proof.state === "noimage" || proof.state === "failed") && (
+            <p className="py-4 text-center text-sm text-slate-600 dark:text-slate-300">
+              {proof.state === "noimage" ? "This proof (e.g. a PDF) can't be shown here." : "The proof could not be loaded here."}
+            </p>
+          )}
+          {proof.state !== "missing" && proof.state !== "loading" && (
+            <Button type="button" variant="outline" size="sm" className="mt-2 h-8 w-full gap-1.5 bg-white dark:bg-slate-950" onClick={viewProof} disabled={opening}>
+              {opening ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ExternalLink className="h-3.5 w-3.5" />}
+              {proof.state === "ready" ? "Open full size" : "View member's proof"}
+            </Button>
+          )}
+        </div>
+
+        <div className="space-y-4">
 
         <div className="rounded-lg border bg-slate-50 p-3 text-sm dark:bg-slate-900">
           <div className="flex items-start justify-between gap-3">
@@ -179,9 +267,6 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
             </div>
             <p className="shrink-0 text-lg font-bold tabular-nums">{inr(due)}</p>
           </div>
-          <Button type="button" variant="outline" size="sm" className="mt-2 h-8 gap-1.5 bg-white" onClick={viewProof} disabled={opening}>
-            {opening ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ExternalLink className="h-3.5 w-3.5" />}View member's proof
-          </Button>
         </div>
 
         {payment?.movedBack && (
@@ -192,16 +277,14 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
           </div>
         )}
 
-        {payment?.duplicateNote && (
-          <p className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{payment.duplicateNote}. Make sure this is a different payment.
-          </p>
-        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="ap-date">Date received *</Label>
             <Input id="ap-date" type="date" value={receivedOn} max={currentBusinessDate()} onChange={(e) => setReceivedOn(e.target.value)} />
+            {!payment?.receivedOn && readDate && receivedOn === readDate && (
+              <p className="text-xs text-slate-500">From the member's screenshot.</p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label>Paid by *</Label>
@@ -216,7 +299,7 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
           <div className="space-y-1.5">
             <Label htmlFor="ap-ref">Bank / UPI reference (UTR) <span className="font-normal text-slate-500">(if shown)</span></Label>
             <Input id="ap-ref" value={reference} maxLength={100}
-              onChange={(e) => { setReference(e.target.value); setDuplicate(null); setConfirmDuplicate(false); }}
+              onChange={(e) => { setReference(e.target.value); setConfirmDuplicate(false); }}
               placeholder="e.g. 431245678901" />
             {!payment?.reference && payment?.readUtr && reference.trim() === payment.readUtr && (
               <p className="text-xs text-slate-500">Read from the member's screenshot. Check it matches the proof.</p>
@@ -250,7 +333,15 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
         <div className="space-y-1.5">
           <Label htmlFor="ap-amount">Amount received (₹) *</Label>
           <Input id="ap-amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
-          {amountDiffers && <p className="text-xs text-amber-700">Different from the amount due ({inr(due)}). Please add a note.</p>}
+          {!payment?.movedBack && readAmount != null && received === readAmount && (
+            <p className="text-xs text-slate-500">From the member's screenshot. Check what reached the bank.</p>
+          )}
+          {amountDiffers && (
+            <p className="text-xs text-amber-700">
+              Different from the amount due ({inr(due)}). Please add a note.{" "}
+              <button type="button" className="font-semibold underline" onClick={() => setAmount(String(due))}>Use {inr(due)}</button>
+            </p>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -270,6 +361,8 @@ export default function ApprovePaymentDialog({ payment, onOpenChange, onApproved
           <Button type="button" onClick={approve} disabled={busy || !ready || paused} className="bg-emerald-600 hover:bg-emerald-700">
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Approve
           </Button>
+        </div>
+        </div>
         </div>
       </DialogContent>
     </Dialog>

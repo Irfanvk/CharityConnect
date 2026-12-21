@@ -53,6 +53,8 @@ export const API_PATHS = {
     payableMonths: '/challans/payable-months',
     unfinished: '/challans/unfinished',
     movedBack: '/challans/moved-back',
+    referenceCheck: '/challans/reference-check',
+    payAttempt: '/challans/pay-attempt',
     join: '/challans/join',
     cancelMany: '/challans/cancel-many',
     history: (id) => `/challans/${id}/history`,

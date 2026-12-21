@@ -9,6 +9,7 @@ import { useT } from "@/lib/appLanguage";
  * How to pay one payment the server already saved. Everything shown comes from that payment
  * (number, months, amount) and the locked bank details; nothing here can be edited.
  * method: upi | bank_transfer | abroad
+ * onOpenApp(name): called when a UPI app button is tapped (to ask "did it go through?" on return).
  */
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
@@ -38,7 +39,7 @@ function CopyRow({ label, value, display, big = false }) {
   );
 }
 
-export default function PayInstructions({ payment, method }) {
+export default function PayInstructions({ payment, method, onOpenApp }) {
   const { t } = useT();
   const verified = bankDetailsVerified();
   const note = payNote({ number: payment.number, memberCode: payment.memberCode, months: payment.months, campaign: payment.campaign });
@@ -71,14 +72,14 @@ export default function PayInstructions({ payment, method }) {
       {method === "upi" && (
         <div className="space-y-3">
           {isAndroid() && links && (
-            <a href={links.any} className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-lg font-bold text-white shadow hover:bg-emerald-700">
+            <a href={links.any} onClick={() => onOpenApp?.("UPI")} className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-lg font-bold text-white shadow hover:bg-emerald-700">
               <Smartphone className="h-5 w-5" />{t("Pay {amount} with UPI", { amount: inr(payment.amount) })}
             </a>
           )}
           {isIOSDevice() && links && (
             <div className="grid grid-cols-3 gap-2">
               {[["GPay", links.gpay], ["PhonePe", links.phonepe], ["Paytm", links.paytm]].map(([name, href]) => (
-                <a key={name} href={href} className="flex h-12 items-center justify-center gap-1 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700">
+                <a key={name} href={href} onClick={() => onOpenApp?.(name)} className="flex h-12 items-center justify-center gap-1 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700">
                   {name}<ExternalLink className="h-3.5 w-3.5" />
                 </a>
               ))}
