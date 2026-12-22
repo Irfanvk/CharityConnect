@@ -716,6 +716,9 @@ const charityClient = {
     get: async (id) => normalizeMember(await apiFetch(API_PATHS.members.byId(id), { method: 'GET' })),
     // The member's monthly fee over time (admins).
     feeHistory: async (id) => apiFetch(`${API_PATHS.members.byId(id)}/fees`, { method: 'GET' }),
+    // Member ID card details (own card, or staff for any member); cardCheck = the public QR check.
+    card: async (id) => apiFetch(`${API_PATHS.members.byId(id)}/card`, { method: 'GET' }),
+    cardCheck: async (token) => apiFetch(`/members/card-check/${encodeURIComponent(token)}`, { method: 'GET' }),
     /** Admins: set the fee from a chosen month ({ amount, effective_from: 'YYYY-MM', reason, dry_run }). */
     feeChange: async (id, body) => apiFetch(`${API_PATHS.members.byId(id)}/fee-change`, { method: 'POST', body: JSON.stringify(body) }),
 

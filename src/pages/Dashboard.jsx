@@ -17,6 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import RecentActivity from "@/components/dashboard/RecentActivity";
 import CampaignProgress from "@/components/dashboard/CampaignProgress";
 import MemberDashboard from "@/components/dashboard/MemberDashboard";
+import { MemberCardButton } from "@/components/members/MemberCardDialog";
 import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
 import SuperAdminDashboard from "@/components/dashboard/SuperAdminDashboard";
 import PullToRefresh from "@/components/mobile/PullToRefresh";
@@ -452,6 +453,7 @@ export default function Dashboard() {
                 <Calendar className="w-4 h-4" />
                 <span>{businessTodayLabel()}</span>
               </div>
+              <MemberCardButton className="mt-4" />
             </div>
           </div>
 
@@ -501,6 +503,7 @@ export default function Dashboard() {
                 <Calendar className="w-4 h-4" />
                 <span>{businessTodayLabel()}</span>
               </div>
+              <MemberCardButton memberId={memberProfile?.id} className="mt-4" />
             </div>
           </div>
 
@@ -560,6 +563,7 @@ export default function Dashboard() {
               <Calendar className="w-4 h-4" />
               <span>{businessTodayLabel()}</span>
             </div>
+            <MemberCardButton className="mt-4" />
           </div>
         </div>
 
