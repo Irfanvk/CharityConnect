@@ -5,6 +5,8 @@ import { Label } from "@/components/ui/label";
 import PhoneInput from "@/components/ui/phone-input";
 import LocationFields from "@/components/members/LocationFields";
 import FeeHistory from "@/components/members/FeeHistory";
+import FeeChangeDialog from "@/components/members/FeeChangeDialog";
+import { useAuth } from "@/lib/AuthContext";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -40,6 +42,9 @@ const getInitialFormData = (member, suggestedId) => ({
 
 export default function MemberForm({ open, onOpenChange, member, onSubmit, suggestedId, existingMembers, isFetchingMember = false }) {
   const [formData, setFormData] = useState(() => getInitialFormData(member, suggestedId));
+  const { user } = useAuth();
+  const canChangeFee = user?.role === "admin" || user?.role === "superadmin";
+  const [feeChangeOpen, setFeeChangeOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -209,6 +214,14 @@ export default function MemberForm({ open, onOpenChange, member, onSubmit, sugge
           )}
           {member?.id && (
             <FeeHistory memberId={member.id} currentFee={member.monthly_amount} newFee={formData.monthly_amount} />
+          )}
+          {member?.id && canChangeFee && member.monthly_member !== false && (
+            <>
+              <Button type="button" variant="outline" size="sm" onClick={() => setFeeChangeOpen(true)}>
+                Change fee from a month
+              </Button>
+              <FeeChangeDialog member={member} open={feeChangeOpen} onOpenChange={setFeeChangeOpen} />
+            </>
           )}
 
           <div className="space-y-2">

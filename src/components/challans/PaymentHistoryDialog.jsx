@@ -1,6 +1,6 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Edit3, History, Loader2, PlayCircle, RotateCcw, Upload, XCircle, Bell } from "lucide-react";
+import { CheckCircle2, Edit3, History, Loader2, PlayCircle, RotateCcw, Upload, XCircle, Bell, Smartphone } from "lucide-react";
 import { charityClient } from "@/api/charityClient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,6 +23,7 @@ const ICONS = {
   challan_update: [Edit3, "text-sky-700 bg-sky-50"],
   challan_proof_upload: [Upload, "text-violet-700 bg-violet-50"],
   challan_unfinished_remind: [Bell, "text-slate-500 bg-slate-100"],
+  challan_pay_attempt: [Smartphone, "text-rose-600 bg-rose-50"],
 };
 
 const show = (field, value) => {
@@ -68,7 +69,7 @@ export default function PaymentHistoryDialog({ target, onOpenChange }) {
                   </span>
                   <p className="text-sm font-semibold text-slate-900 dark:text-white">{s.label}</p>
                   <p className="text-xs text-slate-500">
-                    {s.at ? formatBusinessDateTime(s.at) : ""}{s.by ? ` · ${s.by}` : ""}
+                    {s.at ? formatBusinessDateTime(s.at) : ""}{s.by ? ` · ${s.by}` : ""}{s.app ? ` · ${s.app}` : ""}
                   </p>
                   {s.reason && (
                     <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
@@ -80,6 +81,24 @@ export default function PaymentHistoryDialog({ target, onOpenChange }) {
                       {s.changes.map((c) => (
                         <li key={c.field}>
                           {c.field}: <span className="line-through text-slate-400">{show(c.field, c.from)}</span> → <b>{show(c.field, c.to)}</b>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {/* Admins only (the server sends these to staff): what the approver was shown and changed */}
+                  {s.warning && (
+                    <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                      {s.warning_seen ? "Approved after seeing the warning" : "Warning at approval"}: {s.warning}
+                    </p>
+                  )}
+                  {s.duplicate_ref_confirmed && (
+                    <p className="mt-1 text-xs text-amber-800 dark:text-amber-200">Reference already used elsewhere: approved anyway (one transfer for both).</p>
+                  )}
+                  {s.changed_from_screenshot?.length > 0 && (
+                    <ul className="mt-1 space-y-0.5 text-xs text-slate-700 dark:text-slate-300">
+                      {s.changed_from_screenshot.map((c) => (
+                        <li key={`shot-${c.field}`}>
+                          {c.field}: screenshot showed <span className="text-slate-500">{show(c.field, c.from)}</span>, entered <b>{show(c.field, c.to)}</b>
                         </li>
                       ))}
                     </ul>

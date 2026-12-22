@@ -23,6 +23,7 @@ import InstallAppDialog from '@/components/InstallAppDialog';
 import { NotificationsProvider } from '@/context/NotificationContext';
 import { LaunchSplash } from '@/components/LaunchSplash';
 import ReceiptVerify from '@/pages/ReceiptVerify';
+import CardCheck from '@/pages/CardCheck';
 import { LanguageProvider } from '@/lib/appLanguage';
 
 const LandingPage = lazy(() => import('./pages/Landing'));
@@ -132,6 +133,8 @@ const AuthenticatedApp = () => {
   const location = useLocation();
   // A receipt's public link (/r/<token>) opens for everyone, signed in or not.
   const receiptMatch = /^\/r\/([A-Za-z0-9-]+)\/?$/.exec(location.pathname);
+  // A member card's QR link (/c/<token>) opens for everyone too.
+  const cardMatch = /^\/c\/([A-Za-z0-9-]+)\/?$/.exec(location.pathname);
   const isOnLoginPage = isLoginPath(location.pathname);
   const isOnPublicPage = isPublicPath(location.pathname);
   const returnToParam = new URLSearchParams(location.search).get('returnTo');
@@ -139,6 +142,10 @@ const AuthenticatedApp = () => {
 
   if (receiptMatch) {
     return <ReceiptVerify token={receiptMatch[1]} />;
+  }
+
+  if (cardMatch) {
+    return <CardCheck token={cardMatch[1]} />;
   }
 
   if (isAuthenticated && isOnPublicPage && !isRootPath(location.pathname)) {

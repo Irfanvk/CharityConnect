@@ -41,7 +41,9 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Plus, MoreVertical, Pencil, Trash2, Phone, Mail, UserCheck, UserX, Ban, Upload, Loader2, X, Download, ChevronDown, ChevronUp, AlertTriangle, UserPlus, MessageCircle, Copy, CheckCircle2, HandCoins, CalendarOff } from "lucide-react";
+import { Plus, MoreVertical, Pencil, Trash2, Phone, Mail, UserCheck, UserX, Ban, Upload, Loader2, X, Download, ChevronDown, ChevronUp, AlertTriangle, UserPlus, MessageCircle, Copy, CheckCircle2, HandCoins, CalendarOff, CalendarClock, IdCard } from "lucide-react";
+import MemberCardDialog from "@/components/members/MemberCardDialog";
+import FeeChangeDialog from "@/components/members/FeeChangeDialog";
 import { useSearchParams } from "react-router-dom";
 import SeasonalDialog from "@/components/members/SeasonalDialog";
 import FeeConfirmBar from "@/components/members/FeeConfirmBar";
@@ -73,6 +75,8 @@ export default function Members() {
   const [pageSize, setPageSize] = useState(20);
   const [currentPage, setCurrentPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
+  const [cardMember, setCardMember] = useState(null); // "Member card" from the row menu
+  const [feeMember, setFeeMember] = useState(null); // "Change fee from a month" from the row menu
   const [editingMember, setEditingMember] = useState(null);
   const [timelineMember, setTimelineMember] = useState(null);
   const [user, setUser] = useState(null);
@@ -1093,6 +1097,18 @@ export default function Members() {
                             Edit
                           </DropdownMenuItem>
                           )}
+                          {isStaff && (
+                          <DropdownMenuItem onClick={() => setCardMember(member)}>
+                            <IdCard className="w-4 h-4 mr-2" />
+                            Member card
+                          </DropdownMenuItem>
+                          )}
+                          {isAdmin && member.monthly_member !== false && (
+                          <DropdownMenuItem onClick={() => setFeeMember(member)}>
+                            <CalendarClock className="w-4 h-4 mr-2" />
+                            Change fee from a month
+                          </DropdownMenuItem>
+                          )}
 
                           {/* Status toggle for all admins */}
                           {!isAdmin ? null : member.status === 'active' ? (
@@ -1420,6 +1436,8 @@ export default function Members() {
       </Dialog>
 
       {/* Member Form */}
+      <MemberCardDialog memberId={cardMember?.id} open={Boolean(cardMember)} onOpenChange={(v) => !v && setCardMember(null)} />
+      <FeeChangeDialog member={feeMember} open={Boolean(feeMember)} onOpenChange={(v) => !v && setFeeMember(null)} />
       <MemberForm
         open={formOpen}
         onOpenChange={handleFormOpenChange}

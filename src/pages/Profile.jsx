@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import {
-  AtSign, BellRing, Camera, Globe, CheckCircle, ChevronRight, FileText, Inbox, Landmark, Loader2, LogOut, Mail, MapPin,
+  AtSign, BellRing, Camera, IdCard, Globe, CheckCircle, ChevronRight, FileText, Inbox, Landmark, Loader2, LogOut, Mail, MapPin,
   MessageSquare, Phone, UserCircle, X, XCircle,
 } from "lucide-react";
 import AvatarCropUpload from "@/components/profile/AvatarCropUpload";
@@ -29,6 +29,8 @@ import { formatMonth, isNotPaidYet } from "@/lib/challanStatus";
 import PaymentReminderSetting, { ordinal } from "@/components/PaymentReminderSetting";
 import AvatarLightbox from "@/components/profile/AvatarLightbox";
 import LocationFields from "@/components/members/LocationFields";
+import FeeHistory from "@/components/members/FeeHistory";
+import MemberCardDialog from "@/components/members/MemberCardDialog";
 import { cityProblem, formatLocation, isLocationComplete } from "@/lib/countries";
 
 const FIELD_LABELS = {
@@ -211,6 +213,7 @@ export default function Profile() {
   // Executives are members too: their profile changes go to an admin for approval.
   const isMember = user?.role === "member" || user?.role === "executive";
   const [locationOpen, setLocationOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
 
   // Admins may have no member record; treat 404 as "none".
   const { data: memberProfile = null } = useQuery({
@@ -575,6 +578,30 @@ export default function Profile() {
         </CardContent>
       </Card>
 
+      {/* ── My member card ── */}
+      {memberProfile?.id && (
+        <section>
+          <h2 className="mb-2 px-1 text-sm font-semibold text-slate-700 dark:text-slate-300">{t("My member card")}</h2>
+          <Card className="border-0 shadow-sm">
+            <button type="button" onClick={() => setCardOpen(true)} className="flex w-full items-center gap-3 p-4 text-left">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"><IdCard className="h-6 w-6" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium text-slate-900 dark:text-white">{t("Member ID card")}</span>
+                <span className="block text-xs text-slate-500">{t("Share it on WhatsApp, Facebook or Instagram, or save it.")}</span>
+              </span>
+              <ChevronRight className="h-5 w-5 text-slate-400" />
+            </button>
+          </Card>
+          <MemberCardDialog
+            memberId={memberProfile.id}
+            open={cardOpen}
+            onOpenChange={setCardOpen}
+            own
+            onAddPhoto={() => { setCardOpen(false); setCropOpen(true); }}
+          />
+        </section>
+      )}
+
       <LocationDialog open={locationOpen} onOpenChange={setLocationOpen} memberProfile={memberProfile} />
 
       {/* ── App language ── */}
@@ -671,6 +698,10 @@ export default function Profile() {
                   <Button variant="outline" size="sm" onClick={() => setAmountOpen(true)}>Change</Button>
                 )}
               </div>
+
+              {memberProfile.id && memberProfile.monthly_member !== false && (
+                <FeeHistory memberId={memberProfile.id} forMember />
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-950/30">
