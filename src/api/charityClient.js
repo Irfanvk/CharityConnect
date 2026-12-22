@@ -716,6 +716,8 @@ const charityClient = {
     get: async (id) => normalizeMember(await apiFetch(API_PATHS.members.byId(id), { method: 'GET' })),
     // The member's monthly fee over time (admins).
     feeHistory: async (id) => apiFetch(`${API_PATHS.members.byId(id)}/fees`, { method: 'GET' }),
+    /** Admins: set the fee from a chosen month ({ amount, effective_from: 'YYYY-MM', reason, dry_run }). */
+    feeChange: async (id, body) => apiFetch(`${API_PATHS.members.byId(id)}/fee-change`, { method: 'POST', body: JSON.stringify(body) }),
 
     // Excused months, yearly pledges and monthly membership (admins; see backend seasonal.py).
     seasonal: async (id) => apiFetch(`${API_PATHS.members.byId(id)}/seasonal`, { method: 'GET' }),

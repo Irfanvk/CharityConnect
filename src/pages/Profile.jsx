@@ -29,6 +29,7 @@ import { formatMonth, isNotPaidYet } from "@/lib/challanStatus";
 import PaymentReminderSetting, { ordinal } from "@/components/PaymentReminderSetting";
 import AvatarLightbox from "@/components/profile/AvatarLightbox";
 import LocationFields from "@/components/members/LocationFields";
+import FeeHistory from "@/components/members/FeeHistory";
 import { cityProblem, formatLocation, isLocationComplete } from "@/lib/countries";
 
 const FIELD_LABELS = {
@@ -671,6 +672,10 @@ export default function Profile() {
                   <Button variant="outline" size="sm" onClick={() => setAmountOpen(true)}>Change</Button>
                 )}
               </div>
+
+              {memberProfile.id && memberProfile.monthly_member !== false && (
+                <FeeHistory memberId={memberProfile.id} forMember />
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg bg-emerald-50 p-3 dark:bg-emerald-950/30">

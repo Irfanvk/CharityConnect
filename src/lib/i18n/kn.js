@@ -607,6 +607,21 @@ const kn = {
   "Shows Success: add the screenshot here (or later in My payments → {number}).": "Success ಎಂದು ತೋರಿಸಿದರೆ: ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಇಲ್ಲಿ ಸೇರಿಸಿ (ಅಥವಾ ನಂತರ ನನ್ನ ಪಾವತಿಗಳು → {number}).",
   "Shows Failed: open {number} in My payments and pay again.": "Failed ಎಂದು ತೋರಿಸಿದರೆ: ನನ್ನ ಪಾವತಿಗಳಲ್ಲಿ {number} ತೆರೆದು ಮತ್ತೆ ಪಾವತಿಸಿ.",
   "It shows Success: add the screenshot": "Success ಎಂದು ತೋರಿಸುತ್ತಿದೆ: ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಸೇರಿಸಿ",
+  // fee history (member's Profile)
+  "Fee history": "ಶುಲ್ಕದ ಇತಿಹಾಸ",
+  "now": "ಈಗ",
+  "starts next month": "ಮುಂದಿನ ತಿಂಗಳಿನಿಂದ",
+  "replaced": "ಬದಲಾಯಿಸಲಾಗಿದೆ",
+  "Could not load the fee history.": "ಶುಲ್ಕದ ಇತಿಹಾಸ ಲೋಡ್ ಆಗಲಿಲ್ಲ.",
+  "From {month}": "{month} ರಿಂದ",
+  "by": "ಮಾಡಿದವರು",
+  "the committee": "ಸಮಿತಿ",
+  "replaced on {date}": "{date} ರಂದು ಬದಲಾಯಿಸಲಾಗಿದೆ",
+  "Starting fee": "ಆರಂಭದ ಶುಲ್ಕ",
+  "Changed by an admin": "ಒಬ್ಬ ಅಡ್ಮಿನ್ ಬದಲಾಯಿಸಿದರು",
+  "Member's request approved": "ಸದಸ್ಯರ ವಿನಂತಿ ಅನುಮೋದಿಸಲಾಗಿದೆ",
+  "Confirmed when joining": "ಸೇರುವಾಗ ದೃಢೀಕರಿಸಲಾಗಿದೆ",
+  "Set by an admin from this month": "ಈ ತಿಂಗಳಿನಿಂದ ಒಬ್ಬ ಅಡ್ಮಿನ್ ನಿಗದಿಪಡಿಸಿದರು",
 };
 
 export default kn;

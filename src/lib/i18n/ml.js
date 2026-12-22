@@ -607,6 +607,21 @@ const ml = {
   "Shows Success: add the screenshot here (or later in My payments → {number}).": "Success എന്ന് കാണിച്ചാൽ: സ്ക്രീൻഷോട്ട് ഇവിടെ ചേർക്കുക (അല്ലെങ്കിൽ പിന്നീട് എന്റെ പണമടയ്ക്കലുകൾ → {number}).",
   "Shows Failed: open {number} in My payments and pay again.": "Failed എന്ന് കാണിച്ചാൽ: എന്റെ പണമടയ്ക്കലുകളിൽ {number} തുറന്ന് വീണ്ടും അടയ്ക്കുക.",
   "It shows Success: add the screenshot": "Success എന്ന് കാണിക്കുന്നു: സ്ക്രീൻഷോട്ട് ചേർക്കുക",
+  // fee history (member's Profile)
+  "Fee history": "ഫീസ് ചരിത്രം",
+  "now": "ഇപ്പോൾ",
+  "starts next month": "അടുത്ത മാസം മുതൽ",
+  "replaced": "മാറ്റിസ്ഥാപിച്ചു",
+  "Could not load the fee history.": "ഫീസ് ചരിത്രം ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല.",
+  "From {month}": "{month} മുതൽ",
+  "by": "ചെയ്തത്",
+  "the committee": "കമ്മിറ്റി",
+  "replaced on {date}": "{date}-ന് മാറ്റിസ്ഥാപിച്ചു",
+  "Starting fee": "തുടക്ക ഫീസ്",
+  "Changed by an admin": "ഒരു അഡ്മിൻ മാറ്റി",
+  "Member's request approved": "അംഗത്തിന്റെ അപേക്ഷ അംഗീകരിച്ചു",
+  "Confirmed when joining": "ചേരുമ്പോൾ സ്ഥിരീകരിച്ചു",
+  "Set by an admin from this month": "ഈ മാസം മുതൽ ഒരു അഡ്മിൻ നിശ്ചയിച്ചു",
 };
 
 export default ml;
