@@ -51,6 +51,7 @@ const CHANGE_FIELD_LABELS = {
   email: "Email",
   phone: "Phone",
   address: "Address",
+  date_of_birth: "Date of birth",
   monthly_amount: "Monthly amount",
 };
 

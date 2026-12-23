@@ -31,6 +31,7 @@ export const ROUTE_KEYS = {
   ADMIN_AREA: 'AdminArea',
   REVIEW: 'Review',
   MEMBER_OUTREACH: 'MemberOutreach',
+  SIGN_IN_LOCATIONS: 'SignInLocations',
   SYSTEM_HEALTH: 'SystemHealth',
 };
 
@@ -64,6 +65,7 @@ export const PAGE_PATHS = {
   ADMIN_AREA: createPageUrl(ROUTE_KEYS.ADMIN_AREA),
   REVIEW: createPageUrl(ROUTE_KEYS.REVIEW),
   MEMBER_OUTREACH: createPageUrl(ROUTE_KEYS.MEMBER_OUTREACH),
+  SIGN_IN_LOCATIONS: createPageUrl(ROUTE_KEYS.SIGN_IN_LOCATIONS),
   SYSTEM_HEALTH: createPageUrl(ROUTE_KEYS.SYSTEM_HEALTH),
   MY_STATEMENT: createPageUrl(ROUTE_KEYS.MY_STATEMENT),
   BANK_DETAILS: createPageUrl(ROUTE_KEYS.BANK_DETAILS),

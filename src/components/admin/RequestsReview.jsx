@@ -26,7 +26,7 @@ const TYPE = {
   suggestion: "Suggestion",
   general: "Message",
 };
-const FIELD = { full_name: "Name", username: "Username", email: "Email", phone: "Phone", address: "Address", monthly_amount: "Monthly fee" };
+const FIELD = { full_name: "Name", username: "Username", email: "Email", phone: "Phone", address: "Address", date_of_birth: "Date of birth", monthly_amount: "Monthly fee" };
 const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
 function changesOf(raw) {

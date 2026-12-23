@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { formatMonth } from "@/lib/challanStatus";
+import FeeHistory from "@/components/members/FeeHistory";
 
 /*
  * Admins: set a member's monthly fee FROM A CHOSEN MONTH (past, or up to 12 months ahead).
@@ -101,6 +102,8 @@ export default function FeeChangeDialog({ member, open, onOpenChange }) {
           <p className="text-xs text-slate-500">
             Months not paid yet from that month on take the new fee. Paid or sent months keep what was paid. If the fee before was {inr(FLOOR)} or more, the new fee cannot be below {inr(FLOOR)}.
           </p>
+          {/* Earlier changes, so the admin sees them before deciding */}
+          {!preview && member?.id && <FeeHistory memberId={member.id} />}
 
           {preview && (
             <div className="space-y-2 rounded-lg border-2 border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-800 dark:bg-emerald-950/30">

@@ -46,7 +46,7 @@ export default function CardCheck({ token }) {
                 <div className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-700 text-4xl font-bold text-white">{initialsOf(data.full_name)}</div>
               )}
               <p className="mt-3 text-xl font-bold text-slate-900">{data.full_name}</p>
-              <p className="text-lg font-semibold tracking-wide text-emerald-700">{data.member_code}</p>
+              <p className="text-lg font-semibold tracking-wide text-emerald-700">{data.card_id || data.member_code}</p>
               {data.member_since && <p className="mt-1 text-sm text-slate-500">Member since {monthLabel(data.member_since)}</p>}
             </div>
           </>

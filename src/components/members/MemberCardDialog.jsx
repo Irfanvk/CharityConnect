@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Camera, Download, IdCard, Loader2, Share2 } from "lucide-react";
 import { charityClient } from "@/api/charityClient";
@@ -10,6 +10,7 @@ import { PAGE_PATHS } from "@/config/appPaths";
 import { useT } from "@/lib/appLanguage";
 import { downloadFile } from "@/lib/receiptShare";
 import { makeCardFile } from "@/components/members/memberCardImage";
+import DobFields, { dobProblem } from "@/components/members/DobFields";
 
 /*
  * Member ID card: a picture made on the phone (landscape card, or square for Instagram and
@@ -25,6 +26,9 @@ export default function MemberCardDialog({ memberId, open, onOpenChange, own = f
   const [preview, setPreview] = useState(null);
   const [making, setMaking] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [dob, setDob] = useState("");
+  const [dobError, setDobError] = useState("");
+  const queryClient = useQueryClient();
 
   const { data: card, isLoading, error } = useQuery({
     queryKey: ["member-card", memberId],
@@ -35,7 +39,7 @@ export default function MemberCardDialog({ memberId, open, onOpenChange, own = f
   });
 
   useEffect(() => {
-    if (!open || !card?.active) return undefined;
+    if (!open || !card?.active || card.missing?.length) return undefined;
     let cancelled = false;
     let url = null;
     setMaking(true);
@@ -58,7 +62,7 @@ export default function MemberCardDialog({ memberId, open, onOpenChange, own = f
 
   const share = async () => {
     if (!file) return;
-    const text = `${card.full_name} · ${card.member_code} · ${card.organisation}\n${t("Check this card")}: ${card.check_url}`;
+    const text = `${card.full_name} · ${card.card_id || card.member_code} · ${card.organisation}\n${t("Check this card")}: ${card.check_url}`;
     try {
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: file.name, text });
@@ -69,6 +73,22 @@ export default function MemberCardDialog({ memberId, open, onOpenChange, own = f
     }
     downloadFile(file);
     toast({ title: t("Picture saved"), description: t("This device cannot share pictures directly. Attach the saved picture in WhatsApp, Facebook or Instagram.") });
+  };
+
+  const saveDob = useMutation({
+    mutationFn: () => charityClient.members.setMyDob(dob),
+    onSuccess: (member) => {
+      queryClient.setQueryData(["members", "me"], member);
+      queryClient.invalidateQueries({ queryKey: ["member-card"] });
+    },
+    onError: (err) => setDobError(err?.message || t("Could not save. Please try again.")),
+  });
+
+  const submitDob = () => {
+    const problem = dobProblem(dob);
+    if (problem) return setDobError(t(problem));
+    setDobError("");
+    saveDob.mutate();
   };
 
   const save = () => {
@@ -102,6 +122,26 @@ export default function MemberCardDialog({ memberId, open, onOpenChange, own = f
           <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error?.message || t("The card could not be loaded. Please try again.")}</p>
         ) : !card.active ? (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{t("The member card is only for active members. Please contact the committee.")}</p>
+        ) : card.missing?.length ? (
+          <div className="space-y-3">
+            {card.missing.includes("date_of_birth") && (own ? (
+              <div className="space-y-3 rounded-lg bg-emerald-50 p-3 dark:bg-emerald-950/40">
+                <p className="text-sm text-emerald-900 dark:text-emerald-100">{t("Your card number has your birth year in it. Please enter your date of birth to make your card.")}</p>
+                <DobFields idPrefix="card-dob" value={dob} onChange={setDob} />
+                {dobError && <p className="text-sm text-rose-600" role="alert">{dobError}</p>}
+                <Button type="button" onClick={submitDob} disabled={saveDob.isPending} className="w-full bg-emerald-600 hover:bg-emerald-700">
+                  {saveDob.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t("Save and make my card")}
+                </Button>
+              </div>
+            ) : (
+              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{t("This member has not added their date of birth yet. An admin can add it in Edit member.")}</p>
+            ))}
+            {card.missing.includes("country") && (
+              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                {own ? t("Please add the country you live in on your Profile first.") : t("This member has not added the country they live in yet.")}
+              </p>
+            )}
+          </div>
         ) : (
           <div className="space-y-4">
             <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">

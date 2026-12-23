@@ -118,7 +118,7 @@ function Qr({ src, size }) {
       <div style={{ background: "#ffffff", padding: 8, borderRadius: 14, border: "2px solid #e2e8f0" }}>
         <img src={src} alt="" width={size} height={size} style={{ display: "block" }} />
       </div>
-      <div style={{ fontSize: 16, color: MUTED, marginTop: 6, fontWeight: 600 }}>Scan to check</div>
+      <div style={{ fontSize: 16, color: MUTED, marginTop: 6, fontWeight: 600 }}>Scan here</div>
     </div>
   );
 }
@@ -147,7 +147,7 @@ export function MemberCardArt({ card, shape, photo, qr }) {
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 44 }}>
           <Photo src={photo} name={card.full_name} w={300} h={300} radius={150} />
           <div style={{ fontSize: nameSize(card.full_name, 56), fontWeight: 800, marginTop: 24, textAlign: "center", padding: "0 60px", lineHeight: 1.15 }}>{card.full_name}</div>
-          <div style={{ fontSize: 40, fontWeight: 800, color: GREEN, letterSpacing: 2, marginTop: 10 }}>{card.member_code}</div>
+          <div style={{ fontSize: 40, fontWeight: 800, color: GREEN, letterSpacing: 2, marginTop: 10 }}>{card.card_id || card.member_code}</div>
         </div>
         <div style={{ position: "absolute", left: 60, right: 60, bottom: 104, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
           <div>
@@ -168,7 +168,7 @@ export function MemberCardArt({ card, shape, photo, qr }) {
         <Photo src={photo} name={card.full_name} w={210} h={250} radius={24} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: nameSize(card.full_name, 44), fontWeight: 800, lineHeight: 1.15 }}>{card.full_name}</div>
-          <Field label="Member ID" value={card.member_code} size={34} color={GREEN} mono />
+          <Field label="Member ID" value={card.card_id || card.member_code} size={34} color={GREEN} mono />
           <Field label="Member since" value={since} size={26} />
           <Field label="Lives in" value={place} size={place.length > 28 ? 21 : 26} />
         </div>
@@ -180,7 +180,7 @@ export function MemberCardArt({ card, shape, photo, qr }) {
 }
 
 export function cardFileName(card, shape) {
-  return `Member card ${card.member_code}${shape === "square" ? " (square)" : ""}.png`;
+  return `Member card ${card.card_id || card.member_code}${shape === "square" ? " (square)" : ""}.png`;
 }
 
 /** Draws the card off-screen and returns it as a PNG File. */

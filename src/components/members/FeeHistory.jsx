@@ -20,8 +20,16 @@ const SOURCE = {
   admin_from_month: "Set by an admin from this month",
 };
 const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+// Entries that are a real change (not the starting fee or the fee confirmed when joining).
+const CHANGE_SOURCES = ["admin", "request", "admin_from_month"];
+/** True once the member's fee was ever changed (by an admin, a request, or from a month). */
+export const feeWasChanged = (history = []) => history.some((h) => h.replaced || CHANGE_SOURCES.includes(h.source));
 
-export default function FeeHistory({ memberId, currentFee, newFee, forMember = false }) {
+/*
+ * onlyIfChanged (member Profile): shown only to members whose fee was changed, so members on
+ * their starting fee are not prompted to ask for a lower one. Staff always see it.
+ */
+export default function FeeHistory({ memberId, currentFee, newFee, forMember = false, onlyIfChanged = false }) {
   const { t } = useT();
   const { data, isError } = useQuery({
     queryKey: ["members", memberId, "fees"],
@@ -35,6 +43,7 @@ export default function FeeHistory({ memberId, currentFee, newFee, forMember = f
   const waiting = data?.upcoming || null;
   // the entry in force now: the last one that is not the waiting change
   const nowIndex = history.length - 1 - (waiting && history[history.length - 1]?.effective_from === waiting.effective_from ? 1 : 0);
+  if (onlyIfChanged && !feeWasChanged(all)) return null;
   const tag = (h) => {
     if (h.replaced) return ` (${t("replaced")})`;
     if (h === history[nowIndex]) return ` (${t("now")})`;

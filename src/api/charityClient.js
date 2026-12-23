@@ -716,6 +716,11 @@ const charityClient = {
     get: async (id) => normalizeMember(await apiFetch(API_PATHS.members.byId(id), { method: 'GET' })),
     // The member's monthly fee over time (admins).
     feeHistory: async (id) => apiFetch(`${API_PATHS.members.byId(id)}/fees`, { method: 'GET' }),
+    /** Admins: the member's last places they signed in from (approximate). Each look is logged. */
+    signInLocations: async (id) => apiFetch(`${API_PATHS.members.byId(id)}/sign-in-locations`, { method: 'GET' }),
+    // Date of birth: the member's own (once), or an admin's entry/correction (reason needed to correct).
+    setMyDob: async (date_of_birth) => normalizeMember(await apiFetch(`${API_PATHS.members.me}/date-of-birth`, { method: 'PUT', body: JSON.stringify({ date_of_birth }) })),
+    setDob: async (id, { date_of_birth, reason }) => normalizeMember(await apiFetch(`${API_PATHS.members.byId(id)}/date-of-birth`, { method: 'PUT', body: JSON.stringify({ date_of_birth, reason: reason || '' }) })),
     // Member ID card details (own card, or staff for any member); cardCheck = the public QR check.
     card: async (id) => apiFetch(`${API_PATHS.members.byId(id)}/card`, { method: 'GET' }),
     cardCheck: async (token) => apiFetch(`/members/card-check/${encodeURIComponent(token)}`, { method: 'GET' }),
@@ -1125,6 +1130,8 @@ const charityClient = {
     backupStatus: async () => apiFetch(API_PATHS.admin.backupStatus, { method: 'GET' }),
     dataHealth: async () => apiFetch(API_PATHS.admin.dataHealth, { method: 'GET' }),
     notUsingApp: async () => apiFetch(API_PATHS.admin.notUsingApp, { method: 'GET' }),
+    /** Admins: every member, where they live vs where they last signed in from (approximate). */
+    signInLocations: async (query = {}) => apiFetch('/admin/sign-in-locations', { method: 'GET' }, query),
     settingsHistory: async (key) => apiFetch(API_PATHS.admin.settingsHistory, { method: 'GET' }, key ? { key } : {}),
     wipeData: async (payload) => {
       return apiFetch(API_PATHS.admin.wipeData, {
