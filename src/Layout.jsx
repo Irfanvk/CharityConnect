@@ -41,6 +41,7 @@ import UserAvatar from "@/components/UserAvatar";
 import NotificationGate, { NotificationsOffBar } from "@/components/NotificationGate";
 import ActivationWelcome from "@/components/ActivationWelcome";
 import LocationGate from "@/components/LocationGate";
+import DobGate from "@/components/DobGate";
 import CorsWarningBanner from "@/components/CorsWarningBanner";
 import PWAInstallButton from "@/components/PWAInstallButton";
 import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt";
@@ -59,6 +60,9 @@ import AnnouncementBanner from "@/components/branding/AnnouncementBanner";
 import MaintenanceBanner from "@/components/branding/MaintenanceBanner";
 import ThemeDecoration from "@/components/branding/ThemeDecoration";
 import { useOrgBrand, usePreviewTheme } from "@/lib/branding";
+
+// Header titles for pages whose key is not readable as it is.
+const PAGE_TITLES = { SignInLocations: "Sign-in locations" };
 
 export default function Layout({ children, currentPageName }) {
   const { user: authUser, isAuthenticated, logout } = useAuth();
@@ -236,6 +240,7 @@ export default function Layout({ children, currentPageName }) {
     <div className="h-[100dvh] overflow-hidden bg-gradient-to-br from-slate-50 via-white to-emerald-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900">
       <NotificationManager user={currentUser} />
       <LocationGate />
+      <DobGate />
       <NotificationGate />
       <ActivationWelcome />
       <style>{`
@@ -439,7 +444,7 @@ export default function Layout({ children, currentPageName }) {
 
             <div className="flex-1 lg:flex-none">
               <h2 className="text-lg font-semibold text-slate-800 dark:text-white hidden lg:block">
-                {currentPageName}
+                {PAGE_TITLES[currentPageName] || currentPageName}
               </h2>
             </div>
 

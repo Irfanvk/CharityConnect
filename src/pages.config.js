@@ -62,6 +62,7 @@ import AdminArea from './pages/AdminArea';
 import ShareReceive from './pages/ShareReceive';
 import Review from './pages/Review';
 import MemberOutreach from './pages/MemberOutreach';
+import SignInLocations from './pages/SignInLocations';
 import SystemHealth from './pages/SystemHealth';
 import MyStatement from './pages/MyStatement';
 import Documentation from './pages/Documentation';
@@ -99,6 +100,7 @@ export const PAGES = {
     "ShareReceive": ShareReceive,
     "Review": Review,
     "MemberOutreach": MemberOutreach,
+    "SignInLocations": SignInLocations,
     "SystemHealth": SystemHealth,
     "MyStatement": MyStatement,
     "Documentation": Documentation,

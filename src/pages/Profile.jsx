@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import {
-  AtSign, BellRing, Camera, IdCard, Globe, CheckCircle, ChevronRight, FileText, Inbox, Landmark, Loader2, LogOut, Mail, MapPin,
+  AtSign, BellRing, Cake, Camera, IdCard, Globe, CheckCircle, ChevronRight, FileText, Inbox, Landmark, Loader2, LogOut, Mail, MapPin,
   MessageSquare, Phone, UserCircle, X, XCircle,
 } from "lucide-react";
 import AvatarCropUpload from "@/components/profile/AvatarCropUpload";
@@ -31,6 +31,8 @@ import AvatarLightbox from "@/components/profile/AvatarLightbox";
 import LocationFields from "@/components/members/LocationFields";
 import FeeHistory from "@/components/members/FeeHistory";
 import MemberCardDialog from "@/components/members/MemberCardDialog";
+import { formatDob } from "@/components/members/DobFields";
+import DobChangeDialog, { dobRequestStatus } from "@/components/members/DobChangeDialog";
 import { cityProblem, formatLocation, isLocationComplete } from "@/lib/countries";
 
 const FIELD_LABELS = {
@@ -189,6 +191,7 @@ export default function Profile() {
   const [usernameStatus, setUsernameStatus] = useState("idle"); // idle | checking | available | taken
   const usernameDebounceRef = useRef(null);
 
+  const [dobOpen, setDobOpen] = useState(false);
   const [amountOpen, setAmountOpen] = useState(false);
   const [newAmount, setNewAmount] = useState("");
   const [amountReason, setAmountReason] = useState("");
@@ -276,6 +279,8 @@ export default function Profile() {
       })
   );
   const photoPending = pendingFields.has("avatar_url");
+  // Date of birth: a change goes to the admins; after a rejection the member contacts the committee.
+  const dobStatus = dobRequestStatus(myRequests);
   const amountPending = pendingRequests.some((request) => request.request_type === "monthly_amount_change");
 
   const paidPayments = payments.filter((challan) => challan.status === "approved");
@@ -668,9 +673,25 @@ export default function Profile() {
                 onClick={() => setLocationOpen(true)}
               />
             )}
+            {memberProfile?.id && (
+              <DetailRow
+                icon={Cake}
+                label={t("Date of birth")}
+                value={formatDob(memberProfile.date_of_birth)}
+                pending={dobStatus === "pending"}
+                onClick={() => (dobStatus === "rejected"
+                  ? toast({ title: t("Date of birth"), description: t("Need to update this? Please contact the committee.") })
+                  : setDobOpen(true))}
+              />
+            )}
             <DetailRow icon={AtSign} label={t("Username")} value={user.username} pending={pendingFields.has("username")} onClick={() => openEdit("username")} />
           </div>
         </Card>
+        {memberProfile?.id && dobStatus === "rejected" && (
+          <p className="mt-2 px-1 text-xs text-amber-700 dark:text-amber-400">
+            {t("Date of birth")}: {t("Need to update this? Please contact the committee.")}
+          </p>
+        )}
         {isMember && (
           <p className="mt-2 px-1 text-xs text-slate-500 dark:text-slate-400">
             Tap a detail to change it. An admin checks changes before they appear.
@@ -700,7 +721,7 @@ export default function Profile() {
               </div>
 
               {memberProfile.id && memberProfile.monthly_member !== false && (
-                <FeeHistory memberId={memberProfile.id} forMember />
+                <FeeHistory memberId={memberProfile.id} forMember onlyIfChanged />
               )}
 
               <div className="grid grid-cols-2 gap-3">
@@ -846,6 +867,13 @@ export default function Profile() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <DobChangeDialog
+        open={dobOpen}
+        onOpenChange={setDobOpen}
+        currentDob={memberProfile?.date_of_birth ? String(memberProfile.date_of_birth).slice(0, 10) : ""}
+        onSent={refreshMyRequests}
+      />
 
       {/* ── Change monthly amount ── */}
       <Dialog open={amountOpen} onOpenChange={setAmountOpen}>

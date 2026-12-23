@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   BadgeCheck, ChevronRight, ClipboardList, FileText, Hourglass, Image as ImageIcon, Inbox, Loader2,
-  Megaphone, ScrollText, Send, Shield, ShieldCheck, Upload, UserCog, UserPlus, Users, Wallet, BellRing, BarChart3,
+  MapPin, Megaphone, ScrollText, Send, Shield, ShieldCheck, Upload, UserCog, UserPlus, Users, Wallet, BellRing, BarChart3,
 } from "lucide-react";
 import RemindDuesDialog from "@/components/admin/RemindDuesDialog";
 import { charityClient } from "@/api/charityClient";
@@ -165,6 +165,8 @@ export default function AdminArea() {
         <Group title="Members & access">
           <Tile to={`${PAGE_PATHS.SETTINGS}?tab=invites`} icon={UserPlus} tone="bg-emerald-100 text-emerald-700" title="Invites" sub="Invite a new member" />
           <Tile to={`${PAGE_PATHS.SETTINGS}?tab=users`} icon={Users} title="Users" sub="Every login in the app" />
+          <Tile to={PAGE_PATHS.SIGN_IN_LOCATIONS} icon={MapPin} tone="bg-amber-100 text-amber-800" title="Sign-in locations"
+            sub="Where members sign in from vs where they live" />
         </Group>
       )}
 

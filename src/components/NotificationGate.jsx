@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useToast } from "@/components/ui/use-toast";
 import { DeniedHelp } from "@/components/NotificationSettingsCard";
 import { useLocationMissing } from "@/components/LocationGate";
+import { useDobMissing } from "@/components/DobGate";
 
 /*
  * "Turn on notifications" is a required step after every sign-in until this
@@ -82,7 +83,8 @@ export default function NotificationGate() {
   const onAuthPage = NO_GATE_PATHS.includes(location.pathname.toLowerCase());
   // Wait for the other first-run dialogs (install popup, setup form, welcome).
   const locationMissing = useLocationMissing();
-  const othersBusy = install.dialogOpen || install.autoHeld || shouldAutoShowInstall(install) || locationMissing;
+  const dobMissing = useDobMissing();
+  const othersBusy = install.dialogOpen || install.autoHeld || shouldAutoShowInstall(install) || locationMissing || dobMissing;
 
   useEffect(() => {
     if (!missing || onAuthPage || open || othersBusy) return undefined;

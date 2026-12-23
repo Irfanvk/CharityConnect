@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import PhoneInput from "@/components/ui/phone-input";
 import LocationFields from "@/components/members/LocationFields";
+import DobFields, { dobProblem } from "@/components/members/DobFields";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { APP_IMAGES, APP_PATHS } from "@/config/appPaths";
@@ -62,6 +63,7 @@ export default function Activate() {
     whatsapp_phone: "",
     country: "",
     city: "",
+    date_of_birth: "",
     username: "",
     password: "",
     confirm: "",
@@ -131,6 +133,7 @@ export default function Activate() {
     if (!form.country) return "Please choose the country you live in.";
     if (!form.city.trim()) return "Please enter your city.";
     if (cityProblem(form.city)) return cityProblem(form.city);
+    if (dobProblem(form.date_of_birth)) return dobProblem(form.date_of_birth);
     if (!username || usernameFormatError) return "Please choose a username (3-30 letters or numbers).";
     if (usernameStatus === "taken") return "This username is taken. Please choose another.";
     if (form.password.length < 8) return "Password must be at least 8 characters.";
@@ -160,6 +163,7 @@ export default function Activate() {
         last_paid_month: form.last_paid_month || null,
         country: form.country,
         city: form.city.trim(),
+        date_of_birth: form.date_of_birth,
       });
       setDone({ ...result, username });
       window.scrollTo?.(0, 0);
@@ -295,6 +299,8 @@ export default function Activate() {
           phone={form.phone}
           onChange={(next) => set(next)}
         />
+
+        <DobFields idPrefix="activate-dob" value={form.date_of_birth} onChange={(value) => set({ date_of_birth: value })} />
 
         <div className="space-y-2">
           <Field label="Email" htmlFor="email">

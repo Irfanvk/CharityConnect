@@ -6,6 +6,7 @@ import PhoneInput from "@/components/ui/phone-input";
 import LocationFields from "@/components/members/LocationFields";
 import FeeHistory from "@/components/members/FeeHistory";
 import FeeChangeDialog from "@/components/members/FeeChangeDialog";
+import MemberDobEditor from "@/components/members/MemberDobEditor";
 import { useAuth } from "@/lib/AuthContext";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -207,6 +208,7 @@ export default function MemberForm({ open, onOpenChange, member, onSubmit, sugge
               />
             </div>
           </div>
+          {member?.id && canChangeFee && <MemberDobEditor key={member.id} member={member} />}
           {member?.id && member.monthly_member === false && (
             <p className="rounded-md border border-slate-200 bg-slate-50 p-2 text-sm text-slate-700">
               Not a monthly member: no monthly fee is owed. To start monthly membership, use “Excused months / pledge” in the member’s menu, then set the fee here.

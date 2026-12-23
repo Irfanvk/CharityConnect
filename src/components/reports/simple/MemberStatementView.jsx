@@ -7,6 +7,7 @@ import { formatMemberId } from "@/lib/utils";
 import { STATE_STYLE } from "@/lib/reportsI18n";
 import { downloadExcel, downloadPdf, printDocument, shareOnWhatsApp } from "@/lib/reportFiles";
 import { ExportButtons, LoadState, MemberPicker, StateBadge, Tile } from "./ReportsShared";
+import FeeHistory from "@/components/members/FeeHistory";
 
 /** "Paid up to Oct 2026", or "Last month paid: Oct 2026" when earlier months are missing. */
 function paidLine(L, totals, long = false) {
@@ -306,6 +307,9 @@ export default function MemberStatementView({ L, memberId, onPickMember }) {
             <StateBadge state="waiting" label={L.t("waiting")} />
             <StateBadge state="not_paid" label={L.t("notPaid")} />
           </div>
+
+          {/* Fee over time: why months show different amounts (who changed it, when, why) */}
+          {data.monthly_member !== false && <FeeHistory memberId={m.id} />}
 
           {/* Details list */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

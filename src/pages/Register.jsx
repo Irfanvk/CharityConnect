@@ -12,6 +12,7 @@ import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { APP_BRAND, APP_IMAGES, APP_PATHS } from "@/config/appPaths";
 import LocationFields from "@/components/members/LocationFields";
+import DobFields, { dobProblem } from "@/components/members/DobFields";
 
 // Seconds the success screen is shown before going to the login page.
 const REDIRECT_SECONDS = 3;
@@ -32,6 +33,7 @@ export default function Register() {
     address: '',
     city: '',
     country: '',
+    date_of_birth: '',
     monthly_amount: '',  // a new member types it (no pre-filled amount); an admin confirms it
     verify: '',  // existing member: their full mobile, matching the one on record (or the email on record)
   });
@@ -301,6 +303,11 @@ export default function Register() {
       setLoading(false);
       return;
     }
+    if (dobProblem(formData.date_of_birth)) {
+      setError(t(dobProblem(formData.date_of_birth)));
+      setLoading(false);
+      return;
+    }
     if (inviteValidationMeta.allowMonthlyAmount && !(Number(formData.monthly_amount) >= Math.max(minFee, 1))) {
       setError(`Please enter your monthly payment: at least ₹${Math.max(minFee, 1).toLocaleString('en-IN')}.`);
       setLoading(false);
@@ -332,6 +339,7 @@ export default function Register() {
         country: askLocation ? formData.country : undefined,
         city: askLocation ? formData.city.trim() : undefined,
         monthly_amount: allowMonthlyAmount ? Number(formData.monthly_amount) || 0 : 0,
+        date_of_birth: formData.date_of_birth,
         verify: existing ? String(formData.verify).trim() : undefined,
       });
 
@@ -677,6 +685,12 @@ export default function Register() {
                   phone={formData.phone}
                   onChange={(next) => setFormData((prev) => ({ ...prev, ...next }))}
                 />}
+
+                <DobFields
+                  idPrefix="register-dob"
+                  value={formData.date_of_birth}
+                  onChange={(value) => setFormData((prev) => (prev.date_of_birth === value ? prev : { ...prev, date_of_birth: value }))}
+                />
 
                 <div className="space-y-2">
                   {(preview ? !existing : inviteValidationMeta.allowMonthlyAmount) ? (
