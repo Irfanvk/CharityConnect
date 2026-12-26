@@ -245,6 +245,9 @@ export default function MemberActivationsPanel({ enabled }) {
                     tone={{ match: "good", different: "warn" }[selected.checks?.last_paid_month]}
                   />
                   <CompareRow label="Username they chose" entered={selected.username} />
+                  {selected.referred_by && (
+                    <CompareRow label="Came from the card of" entered={`${formatMemberId(selected.referred_by.member_code)} ${selected.referred_by.full_name || ""}`.trim()} />
+                  )}
                 </div>
               </div>
 

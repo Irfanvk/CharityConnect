@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   BadgeCheck, ChevronRight, ClipboardList, FileText, Hourglass, Image as ImageIcon, Inbox, Loader2,
-  MapPin, Megaphone, ScrollText, Send, Shield, ShieldCheck, Upload, UserCog, UserPlus, Users, Wallet, BellRing, BarChart3,
+  MapPin, Megaphone, ScrollText, Send, Shield, ShieldCheck, Upload, UserCog, UserPlus, Users, Wallet, BellRing, BarChart3, Sparkles,
 } from "lucide-react";
 import RemindDuesDialog from "@/components/admin/RemindDuesDialog";
 import { charityClient } from "@/api/charityClient";
@@ -87,13 +87,15 @@ export default function AdminArea() {
     enabled: isStaff,
     staleTime: 60 * 1000,
     queryFn: async () => {
-      const [requests, resets, unfinished, movedBack, funds, review] = await Promise.all([
+      const [requests, resets, unfinished, movedBack, funds, review, applications, activations] = await Promise.all([
         isAdmin ? quiet(() => charityClient.requests.adminList({ status: "pending", skip: 0, limit: 1 }))() : null,
         isAdmin ? quiet(() => charityClient.admin.listPasswordResetRequests({ status: "pending" }))() : null,
         quiet(() => charityClient.challans.unfinished({ min_hours: 48 }))(),
         quiet(() => charityClient.challans.movedBack())(),
         isAdmin ? quiet(() => charityClient.fundUtilizations.summary())() : null,
         quiet(() => charityClient.admin.reviewQueue())(),
+        isAdmin ? quiet(() => charityClient.membershipApplications.list({ status: "pending", limit: 1 }))() : null,
+        isAdmin ? quiet(() => charityClient.memberActivations.list({ status: "pending", limit: 1 }))() : null,
       ]);
       return {
         requests: Number(requests?.total || 0) + (Array.isArray(resets) ? resets.length : 0),
@@ -102,6 +104,7 @@ export default function AdminArea() {
         funds: Number(funds?.pending_count || 0),
         check: Number(review?.can_check || 0),
         waiting: Number(review?.count || 0),
+        joining: Number(applications?.pending_total || 0) + Number(activations?.pending_total || 0),
       };
     },
   });
@@ -163,6 +166,8 @@ export default function AdminArea() {
 
       {isAdmin && (
         <Group title="Members & access">
+          <Tile to={`${PAGE_PATHS.ADMIN_REQUESTS}?tab=applications`} icon={UserPlus} tone="bg-sky-100 text-sky-700" title="Joining requests"
+            sub="New member applications and account activations" count={counts?.joining} />
           <Tile to={`${PAGE_PATHS.SETTINGS}?tab=invites`} icon={UserPlus} tone="bg-emerald-100 text-emerald-700" title="Invites" sub="Invite a new member" />
           <Tile to={`${PAGE_PATHS.SETTINGS}?tab=users`} icon={Users} title="Users" sub="Every login in the app" />
           <Tile to={PAGE_PATHS.SIGN_IN_LOCATIONS} icon={MapPin} tone="bg-amber-100 text-amber-800" title="Sign-in locations"
@@ -174,6 +179,7 @@ export default function AdminArea() {
         <Group title="Communication & system">
           <Tile to={`${PAGE_PATHS.NOTIFICATIONS}?compose=1`} icon={Send} tone="bg-emerald-100 text-emerald-700" title="Send a message" sub="To everyone or to admins" />
           <Tile to={PAGE_PATHS.BANNERS} icon={ImageIcon} title="Banners" sub="Pictures for occasions" />
+          <Tile to={PAGE_PATHS.APP_VERSIONS} icon={Sparkles} tone="bg-sky-100 text-sky-700" title="App versions" sub="Who has an old version (often iPhones)" />
           {isSuper && <Tile to={PAGE_PATHS.IMPORT} icon={Upload} title="Import data" sub="Bring records into the app" />}
           {isSuper && <Tile to={PAGE_PATHS.SYSTEM_HEALTH} icon={ShieldCheck} tone="bg-emerald-100 text-emerald-700" title="System health" sub="Backups, versions, checks" />}
           {isSuper && <Tile to={PAGE_PATHS.SUPERADMIN_PANEL} icon={Shield} tone="bg-violet-100 text-violet-800" title="Superadmin panel" sub="Roles, settings, monitoring" />}

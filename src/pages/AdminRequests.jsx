@@ -14,12 +14,13 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
-import { Loader2, Inbox, KeyRound, MessageCircle, CheckCircle2, Receipt, UserCheck, Trash2 } from "lucide-react";
+import { Loader2, Inbox, KeyRound, MessageCircle, CheckCircle2, Receipt, UserCheck, UserPlus, Trash2 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import MemberActivationsPanel, { ACTIVATIONS_QUERY_KEY } from "@/components/admin/MemberActivationsPanel";
+import MembershipApplicationsPanel, { APPLICATIONS_QUERY_KEY } from "@/components/admin/MembershipApplicationsPanel";
 import { format } from "@/lib/dateTime";
 import { useMemo } from "react";
 import { emitNotificationsChanged } from "@/lib/notificationState";
@@ -117,8 +118,8 @@ export default function AdminRequests() {
   const [linkParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(() => {
     const tab = linkParams.get("tab");
-    return ["password", "challans", "activations"].includes(tab) ? tab : "member";
-  }); // "member" | "password" | "challans" | "activations"
+    return ["password", "challans", "activations", "applications"].includes(tab) ? tab : "member";
+  }); // "member" | "password" | "challans" | "activations" | "applications"
   const [status, setStatus] = useState("all");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [requestType, setRequestType] = useState("all");
@@ -200,6 +201,12 @@ export default function AdminRequests() {
     enabled: isAdmin,
   });
   const pendingActivationCount = Number(activationCounts?.pending_total || 0);
+  const { data: applicationCounts } = useQuery({
+    queryKey: [...APPLICATIONS_QUERY_KEY, "pending-count"],
+    queryFn: () => charityClient.membershipApplications.list({ status: "pending", limit: 1 }),
+    enabled: isAdmin,
+  });
+  const pendingApplicationCount = Number(applicationCounts?.pending_total || 0);
 
   // Pending challans queries (individual + bulk groups awaiting review)
   const { data: pendingChallanPage = { items: [], total: 0 }, isLoading: pendingChallansLoading } = useQuery({
@@ -420,7 +427,7 @@ export default function AdminRequests() {
   });
 
   // The activations tab handles its own ?request= deep links.
-  useDeepLink({ params: REQUEST_DEEP_LINK_PARAMS, ready: activeTab !== "activations" && !isLoading && !prLoading });
+  useDeepLink({ params: REQUEST_DEEP_LINK_PARAMS, ready: activeTab !== "activations" && activeTab !== "applications" && !isLoading && !prLoading });
 
   if (!isAdmin) {
     return (
@@ -494,9 +501,23 @@ export default function AdminRequests() {
             </span>
           )}
         </button>
+        <button
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${activeTab === "applications" ? "border-emerald-600 text-emerald-700" : "border-transparent text-slate-500 hover:text-slate-700"}`}
+          data-tab="applications"
+          onClick={() => setActiveTab("applications")}
+        >
+          <UserPlus className="w-3.5 h-3.5" />
+          Membership Applications
+          {pendingApplicationCount > 0 && (
+            <span className="ml-1 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-xs min-w-5 h-5 px-1">
+              {pendingApplicationCount}
+            </span>
+          )}
+        </button>
       </div>
 
       {activeTab === "activations" && <MemberActivationsPanel enabled={isAdmin} />}
+      {activeTab === "applications" && <MembershipApplicationsPanel enabled={isAdmin} />}
 
       {/* ── Member Requests tab ── */}
       {activeTab === "member" && (

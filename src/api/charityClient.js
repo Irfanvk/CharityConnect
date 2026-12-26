@@ -932,6 +932,8 @@ const charityClient = {
 
     // Payments members started without proof (admins: open 48+ hours by default).
     unfinished: async (query = {}) => apiFetch(API_PATHS.challans.unfinished, { method: 'GET' }, query),
+    /** Admins: cancel many unfinished payments at once (any members); each member is told once. */
+    cancelUnfinished: async (challanIds, reason) => apiFetch('/challans/unfinished/cancel', { method: 'POST', body: JSON.stringify({ challan_ids: challanIds, reason: reason || undefined }) }),
     movedBack: async () => apiFetch(API_PATHS.challans.movedBack, { method: 'GET' }),
     // Was this bank reference used for another payment? (approve screen, before approving)
     referenceCheck: async ({ ref, challanId, bulkGroupId }) => apiFetch(API_PATHS.challans.referenceCheck, { method: 'GET' },
@@ -1132,6 +1134,8 @@ const charityClient = {
     notUsingApp: async () => apiFetch(API_PATHS.admin.notUsingApp, { method: 'GET' }),
     /** Admins: every member, where they live vs where they last signed in from (approximate). */
     signInLocations: async (query = {}) => apiFetch('/admin/sign-in-locations', { method: 'GET' }, query),
+    // Which app build each active user's phone last reported (admins and superadmins).
+    appVersions: async () => apiFetch('/admin/app-versions', { method: 'GET' }),
     settingsHistory: async (key) => apiFetch(API_PATHS.admin.settingsHistory, { method: 'GET' }, key ? { key } : {}),
     wipeData: async (payload) => {
       return apiFetch(API_PATHS.admin.wipeData, {
@@ -1523,6 +1527,33 @@ const charityClient = {
       body: JSON.stringify({ admin_notes: admin_notes || null }),
     }),
     reject: async (id, rejection_reason, admin_notes) => apiFetch(API_PATHS.memberActivations.reject(id), {
+      method: 'POST',
+      body: JSON.stringify({ rejection_reason, admin_notes: admin_notes || null }),
+    }),
+  },
+
+  // New people applying for membership (from a member's card page or the login page).
+  membershipApplications: {
+    availability: async (ref) => {
+      try {
+        return await apiFetch('/membership-applications/availability', { method: 'GET' }, ref ? { ref } : {});
+      } catch {
+        return { enabled: false };
+      }
+    },
+    uploadPhoto: async (file) => {
+      const form = new FormData();
+      form.append('file', file);
+      return apiFetch('/membership-applications/photo', { method: 'POST', body: form });
+    },
+    submit: async (payload) => apiFetch('/membership-applications', { method: 'POST', body: JSON.stringify(payload) }),
+    list: async (query = {}) => apiFetch('/membership-applications', { method: 'GET' }, query),
+    get: async (id) => apiFetch(`/membership-applications/${id}`),
+    approve: async (id, payload) => apiFetch(`/membership-applications/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+    reject: async (id, rejection_reason, admin_notes) => apiFetch(`/membership-applications/${id}/reject`, {
       method: 'POST',
       body: JSON.stringify({ rejection_reason, admin_notes: admin_notes || null }),
     }),

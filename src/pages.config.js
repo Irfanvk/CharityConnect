@@ -63,6 +63,8 @@ import ShareReceive from './pages/ShareReceive';
 import Review from './pages/Review';
 import MemberOutreach from './pages/MemberOutreach';
 import SignInLocations from './pages/SignInLocations';
+import AppVersions from './pages/AppVersions';
+import WhatsNew from './pages/WhatsNew';
 import SystemHealth from './pages/SystemHealth';
 import MyStatement from './pages/MyStatement';
 import Documentation from './pages/Documentation';
@@ -73,6 +75,7 @@ import Notifications from './pages/Notifications';
 import Profile from './pages/Profile';
 import Register from './pages/Register';
 import Activate from './pages/Activate';
+import Join from './pages/Join';
 import Reports from './pages/Reports';
 import Requests from './pages/Requests';
 import Settings from './pages/Settings';
@@ -101,6 +104,8 @@ export const PAGES = {
     "Review": Review,
     "MemberOutreach": MemberOutreach,
     "SignInLocations": SignInLocations,
+    "AppVersions": AppVersions,
+    "WhatsNew": WhatsNew,
     "SystemHealth": SystemHealth,
     "MyStatement": MyStatement,
     "Documentation": Documentation,
@@ -121,6 +126,7 @@ export const PUBLIC_PAGES = {
     "Login": Login,
     "Register": Register,
     "Activate": Activate,
+    "Join": Join,
     "ForgotPassword": ForgotPassword,
     "ResetPassword": ResetPassword,
 }

@@ -62,7 +62,7 @@ import ThemeDecoration from "@/components/branding/ThemeDecoration";
 import { useOrgBrand, usePreviewTheme } from "@/lib/branding";
 
 // Header titles for pages whose key is not readable as it is.
-const PAGE_TITLES = { SignInLocations: "Sign-in locations" };
+const PAGE_TITLES = { SignInLocations: "Sign-in locations", AppVersions: "App versions", WhatsNew: "What's new" };
 
 export default function Layout({ children, currentPageName }) {
   const { user: authUser, isAuthenticated, logout } = useAuth();

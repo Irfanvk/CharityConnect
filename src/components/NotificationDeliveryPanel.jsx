@@ -103,7 +103,8 @@ export default function NotificationDeliveryPanel() {
           <p className="text-sm text-slate-600">
             <strong>{data.users_on_latest_version}</strong> user(s) have opened the newest version{' '}
             <span className="font-mono text-xs">{data.latest_app_version}</span>.
-            Others update when they open the app and tap <em>Update now</em>.
+            Others update when they open the app and tap <em>Update now</em>.{' '}
+            <a href="/AppVersions" className="font-medium text-emerald-700 underline">Who is on an old version</a>
           </p>
           <div className="space-y-1">
             {Object.entries(data.by_app_version || {})

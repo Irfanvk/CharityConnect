@@ -72,7 +72,7 @@ const PUBLIC_ROUTE_PATHS = new Set(
   Object.keys(PUBLIC_PAGES || {}).map((path) => `/${String(path).toLowerCase()}`)
 );
 
-const ADMIN_PAGES = new Set(['AuditLogs', 'Settings', 'AdminRequests', 'FundUtilization', 'Banners', 'SignInLocations']);
+const ADMIN_PAGES = new Set(['AuditLogs', 'Settings', 'AdminRequests', 'FundUtilization', 'Banners', 'SignInLocations', 'AppVersions']);
 // Executives (view and follow up, no approving) may open these too.
 const STAFF_PAGES = new Set(['Members', 'Reports', 'Unfinished', 'AdminArea', 'Review', 'MemberOutreach']);
 const SUPERADMIN_PAGES = new Set(['SuperadminPanel', 'Import', 'SystemHealth']);
