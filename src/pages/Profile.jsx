@@ -24,7 +24,7 @@ import {
   MessageSquare, Phone, UserCircle, X, XCircle,
 } from "lucide-react";
 import AvatarCropUpload from "@/components/profile/AvatarCropUpload";
-import { APP_VERSION } from "@/lib/appVersion";
+import AppVersionCard from "@/components/AppVersionCard";
 import { formatMonth, isNotPaidYet } from "@/lib/challanStatus";
 import PaymentReminderSetting, { ordinal } from "@/components/PaymentReminderSetting";
 import AvatarLightbox from "@/components/profile/AvatarLightbox";
@@ -800,6 +800,9 @@ export default function Profile() {
         </Card>
       </section>
 
+      {/* ── App version and What's new ── */}
+      <AppVersionCard />
+
       <Button variant="outline" className="w-full" onClick={() => logout()}>
         <LogOut className="mr-2 h-4 w-4" />
         Log out
@@ -817,10 +820,6 @@ export default function Profile() {
           </button>
         </div>
       )}
-
-      <p className="pb-2 text-center text-[11px] text-slate-400" aria-label={t("App version")}>
-        App version {APP_VERSION}
-      </p>
 
       {/* ── Edit a detail ── */}
       <Dialog open={Boolean(editField)} onOpenChange={(open) => { if (!open) setEditField(null); }}>

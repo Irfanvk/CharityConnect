@@ -32,11 +32,12 @@ export default defineConfig(({ mode }) => {
   }
   
   const isProd = mode === 'production';
+  const appVersion = buildVersion();
 
   return {
     logLevel: isProd ? 'error' : 'warn',
     define: {
-      'import.meta.env.VITE_APP_VERSION': JSON.stringify(buildVersion()),
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
     },
     resolve: {
       alias: {
@@ -93,6 +94,15 @@ export default defineConfig(({ mode }) => {
       sourcemap: false,
     },
     plugins: [
+      {
+        // /version.json = the build on the server now. Phones compare it with their own build
+        // (Profile "Check for updates", the admins' App versions page). Never cached.
+        name: 'app-version-json',
+        apply: 'build',
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: appVersion }) });
+        },
+      },
       legacy({
         targets: ['defaults', 'ios >= 12', 'safari >= 12'],
         // Reduce polyfill size — only add what's actually used
@@ -115,6 +125,7 @@ export default defineConfig(({ mode }) => {
           skipWaiting: false,
           clientsClaim: false,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
+          globIgnores: ['version.json'],
           // Safety margin; files above this are not cached for offline use and fail the build.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           runtimeCaching: [

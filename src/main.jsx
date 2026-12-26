@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import { APP_BRAND } from '@/config/appPaths'
 import '@/index.css'
-import { registerSW } from 'virtual:pwa-register'
+import { startAppUpdates } from '@/lib/appUpdate'
 import { isIOSDevice } from '@/lib/device'
 import { initInstallCapture } from '@/lib/installPrompt'
 import { applyTextSize } from '@/lib/textSize'
@@ -52,27 +52,6 @@ async function cleanupIOSServiceWorkers() {
   }
 }
 
-function registerServiceWorker() {
-  const updateSW = registerSW({
-    immediate: true,
-    // An installed app can stay open for days: look for a new version every
-    // 30 minutes and whenever it comes back to the screen (PWAUpdatePrompt then
-    // offers "Update now").
-    onRegisteredSW(_swUrl, registration) {
-      if (!registration) return;
-      const check = () => { registration.update().catch(() => {}); };
-      setInterval(check, 30 * 60 * 1000);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') check();
-      });
-    },
-  });
-
-  window.addEventListener('online', () => {
-    updateSW(true);
-  });
-}
-
 document.title = APP_BRAND.TITLE;
 applyTextSize(); // bigger text chosen on this phone
 
@@ -95,7 +74,7 @@ window.addEventListener('unhandledrejection', handleUnhandledRejection);
 
 cleanupIOSServiceWorkers()
   .finally(() => {
-    registerServiceWorker();
+    startAppUpdates();
 
     try {
       ReactDOM.createRoot(document.getElementById('root')).render(

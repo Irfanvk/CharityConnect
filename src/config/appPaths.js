@@ -32,6 +32,8 @@ export const ROUTE_KEYS = {
   REVIEW: 'Review',
   MEMBER_OUTREACH: 'MemberOutreach',
   SIGN_IN_LOCATIONS: 'SignInLocations',
+  APP_VERSIONS: 'AppVersions',
+  WHATS_NEW: 'WhatsNew',
   SYSTEM_HEALTH: 'SystemHealth',
 };
 
@@ -66,6 +68,8 @@ export const PAGE_PATHS = {
   REVIEW: createPageUrl(ROUTE_KEYS.REVIEW),
   MEMBER_OUTREACH: createPageUrl(ROUTE_KEYS.MEMBER_OUTREACH),
   SIGN_IN_LOCATIONS: createPageUrl(ROUTE_KEYS.SIGN_IN_LOCATIONS),
+  APP_VERSIONS: createPageUrl(ROUTE_KEYS.APP_VERSIONS),
+  WHATS_NEW: createPageUrl(ROUTE_KEYS.WHATS_NEW),
   SYSTEM_HEALTH: createPageUrl(ROUTE_KEYS.SYSTEM_HEALTH),
   MY_STATEMENT: createPageUrl(ROUTE_KEYS.MY_STATEMENT),
   BANK_DETAILS: createPageUrl(ROUTE_KEYS.BANK_DETAILS),

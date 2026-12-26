@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/appLanguage";
 import { cityProblem } from "@/lib/countries";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Loader2, XCircle, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { charityClient } from "@/api/charityClient";
 import { Button } from "@/components/ui/button";
@@ -52,6 +52,9 @@ export default function Activate() {
   const { t } = useT();
   const orgBrand = useOrgBrand();
   const navigate = useNavigate();
+  // Came from a member's card page (QR or shared link): admins see whose card it was.
+  const [params] = useSearchParams();
+  const ref = (params.get("ref") || "").slice(0, 80) || null;
   const [enabled, setEnabled] = useState(null);
   const [form, setForm] = useState({
     member_code: "",
@@ -164,6 +167,7 @@ export default function Activate() {
         country: form.country,
         city: form.city.trim(),
         date_of_birth: form.date_of_birth,
+        ref,
       });
       setDone({ ...result, username });
       window.scrollTo?.(0, 0);
@@ -421,6 +425,7 @@ export default function Activate() {
         <div className="space-y-1 text-center text-sm text-slate-600 dark:text-slate-300">
           <p>{t("Already activated?")} <Link to={APP_PATHS.LOGIN} className="font-medium text-emerald-700 hover:underline">{t("Sign in")}</Link></p>
           <p>{t("Have an invite code?")} <Link to="/register" className="font-medium text-emerald-700 hover:underline">{t("Register with invite")}</Link></p>
+          <p>{t("Not a member yet?")} <Link to={ref ? `/join?new=1&ref=${encodeURIComponent(ref)}` : "/join?new=1"} className="font-medium text-emerald-700 hover:underline">{t("Apply for membership")}</Link></p>
         </div>
       </form>
     ),

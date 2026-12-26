@@ -1,6 +1,7 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { BadgeCheck, CheckCircle2, Loader2, UserPlus, XCircle } from "lucide-react";
 import { charityClient } from "@/api/charityClient";
 import { initialsOf } from "@/components/UserAvatar";
 import { LOGO_SRC, monthLabel } from "@/components/members/memberCardImage";
@@ -49,9 +50,44 @@ export default function CardCheck({ token }) {
               <p className="text-lg font-semibold tracking-wide text-emerald-700">{data.card_id || data.member_code}</p>
               {data.member_since && <p className="mt-1 text-sm text-slate-500">Member since {monthLabel(data.member_since)}</p>}
             </div>
+            {data.active && <JoinBox token={token} organisation={data.organisation} firstName={String(data.full_name || "").split(/\s+/)[0]} />}
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Under a genuine card: friends who are members but not on the app, or who want to join. */
+function JoinBox({ token, organisation, firstName }) {
+  const { data } = useQuery({
+    queryKey: ["join-availability"],
+    queryFn: () => charityClient.membershipApplications.availability(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const ref = encodeURIComponent(token);
+  return (
+    <div className="w-full space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+      <div>
+        <p className="font-bold text-slate-900">Join {organisation || "us"} on the app</p>
+        <p className="text-sm text-slate-600">{firstName ? `${firstName} is a member.` : ""} You can join too.</p>
+      </div>
+      <Link to={`/activate?ref=${ref}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-emerald-400 hover:bg-emerald-50/50">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><BadgeCheck className="h-5 w-5" /></span>
+        <span className="text-left">
+          <span className="block text-sm font-semibold text-slate-900">I'm already a member</span>
+          <span className="block text-xs text-slate-500">Not on the app yet? Set up my login.</span>
+        </span>
+      </Link>
+      {data?.enabled !== false && (
+        <Link to={`/join?new=1&ref=${ref}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-emerald-400 hover:bg-emerald-50/50">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-700"><UserPlus className="h-5 w-5" /></span>
+          <span className="text-left">
+            <span className="block text-sm font-semibold text-slate-900">I want to become a member</span>
+            <span className="block text-xs text-slate-500">Send an application. The committee approves it.</span>
+          </span>
+        </Link>
+      )}
     </div>
   );
 }

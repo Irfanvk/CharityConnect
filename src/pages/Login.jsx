@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff, Loader2, Clock, XCircle, BadgeCheck, Fingerprint } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Clock, XCircle, BadgeCheck, Fingerprint, UserPlus } from 'lucide-react';
 import { getPasskey, passkeyAddedHere, passkeyCancelled, passkeysAvailable } from '@/lib/passkeys';
 import { REMEMBERED_LOGIN_KEY } from '@/config/constants';
 import { markNewLogin } from '@/lib/installPrompt';
@@ -29,7 +29,7 @@ function readRememberedUsername() {
   }
 }
 
-const ACTIVATION_STATUS_TYPES = new Set(['activation_pending', 'activation_rejected']);
+const ACTIVATION_STATUS_TYPES = new Set(['activation_pending', 'activation_rejected', 'application_pending', 'application_rejected']);
 
 // Credentials that belong to a self-activation request (no account yet) come
 // back as 403 with detail[0].type = activation_pending | activation_rejected.
@@ -49,7 +49,8 @@ function formatDay(iso) {
 
 function ActivationStatus({ status, onBack }) {
   const { t } = useT();
-  const pending = status.type === 'activation_pending';
+  const pending = status.type === 'activation_pending' || status.type === 'application_pending';
+  const application = status.type.startsWith('application_');
   const firstName = String(status.full_name || '').trim().split(/\s+/)[0];
   return (
     <CardContent className="space-y-4 text-center">
@@ -61,13 +62,15 @@ function ActivationStatus({ status, onBack }) {
           {pending ? `Thanks${firstName ? `, ${firstName}` : ''}. Your request is with the admins.` : 'Your request was not approved'}
         </h2>
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          Member ID <strong>{status.member_code}</strong>
+          {application ? t("Membership application") : <>Member ID <strong>{status.member_code}</strong></>}
           {pending && status.submitted_at && <> · sent {formatDay(status.submitted_at)}</>}
         </p>
       </div>
       {pending ? (
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          {t("Once an admin confirms your details, sign in again with the same username and password to get full access.")}
+          {application
+            ? t("Once the committee approves it, sign in again with the same username and password. You will get your Member ID.")
+            : t("Once an admin confirms your details, sign in again with the same username and password to get full access.")}
         </p>
       ) : (
         <>
@@ -78,10 +81,12 @@ function ActivationStatus({ status, onBack }) {
             </div>
           )}
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            {t("Please check your Member ID and details and apply again, or contact an admin.")}
+            {application
+              ? t("You can contact the committee, or apply again.")
+              : t("Please check your Member ID and details and apply again, or contact an admin.")}
           </p>
           <Button asChild className="w-full bg-emerald-600 hover:bg-emerald-700">
-            <Link to="/activate">{t("Apply again")}</Link>
+            <Link to={application ? "/join?new=1" : "/activate"}>{t("Apply again")}</Link>
           </Button>
         </>
       )}
@@ -407,6 +412,12 @@ export default function Login() {
               </Link>
             </Button>
           )}
+          <Button asChild variant="outline" className="h-auto w-full whitespace-normal py-2.5">
+            <Link to="/join">
+              <UserPlus className="mr-2 h-4 w-4 shrink-0" />
+              {t("New here? Apply for membership")}
+            </Link>
+          </Button>
           <div className="text-sm text-center text-slate-600 dark:text-slate-300">
             <Link
               to="/forgotpassword"
